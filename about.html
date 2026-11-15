@@ -3,31 +3,116 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>เกี่วยกับ</title>
+    <title>เกี่ยวกับ</title>
     <style>#forkongithub a{background:#000;color:#fff;text-decoration:none;font-family:arial,sans-serif;text-align:center;font-weight:bold;padding:5px 40px;font-size:1rem;line-height:2rem;position:relative;transition:0.5s;}#forkongithub a:hover{background:#c11;color:#fff;}#forkongithub a::before,#forkongithub a::after{content:"";width:100%;display:block;position:absolute;top:1px;left:0;height:1px;background:#fff;}#forkongithub a::after{bottom:1px;top:auto;}@media screen and (min-width:800px){#forkongithub{position:absolute;display:block;top:0;right:0;width:200px;overflow:hidden;height:200px;z-index:9999;}#forkongithub a{width:200px;position:absolute;top:60px;right:-60px;transform:rotate(45deg);-webkit-transform:rotate(45deg);-ms-transform:rotate(45deg);-moz-transform:rotate(45deg);-o-transform:rotate(45deg);box-shadow:4px 4px 10px rgba(0,0,0,0.8);}}</style><span id="forkongithub"><a href="https://github.com/warut92/thm-club">ซอร์สโค้ดที่ GitHub</a></span>
     <link rel="stylesheet" href="https://warut92.github.io/thmjs/thmjs.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>    
+    <link rel="stylesheet" href="style.css">
     <style>
-        body, div {
+        /* ขนาดตัวอักษรอิงจาก body (ปุ่ม ก+ ก- ใน panel ปรับขนาด body) */
+        body {
             text-align: center;
-            font-size: 200%;
-            align-items: center;
         }
-        span {
-            font-size: 50%;
+        .intro {
+            font-size: 1.6em;
+        }
+        .intro .sub {
+            font-size: 0.5em;
+        }
+        #qrcode {
+            display: flex;
+            justify-content: center;
+            margin: 0.5em 0;
+        }
+        .features {
+            max-width: 760px;
+            margin: 1.5em auto;
+            padding: 0 16px;
+            text-align: left;
+            line-height: 1.7;
+        }
+        .features h2 {
+            text-align: center;
+            font-size: 1.6em;
+        }
+        .features h3 {
+            margin: 1.2em 0 0.3em;
+            font-size: 1.25em;
+        }
+        .features ul {
+            margin: 0;
+            padding-left: 1.4em;
+        }
+        .features li {
+            font-size: 1em;
+            margin-bottom: 0.3em;
+        }
+        /* ให้ panel อยู่เหนือริบบอน GitHub */
+        .font-control {
+            z-index: 10000;
         }
     </style>
 </head>
 <body>
-   <a href="https://note.warut.net">เว็บ : note.warut.net</a>
-   <br> 
-   <span>เว็บไซต์รวบรวมโน้ตดนตรีไทยของครูวรุฒ</span>
-   <div style="display: flex; justify-content: center; align-items: center; height: 50;">
+  <div class="intro">
+    <a href="https://note.warut.net">เว็บ : note.warut.net</a>
+    <br>
+    <span class="sub">เว็บไซต์รวบรวมโน้ตดนตรีไทยของครูวรุฒ</span>
     <div id="qrcode"></div>
+    เว็บไซต์รวบรวมโน้ตดนตรีไทยของครูวรุฒ ลดการใช้กระดาษ<br>
+    สามารถติดตั้งบนมือถือและใช้แบบออฟไลน์ได้
   </div>
-  <br>
-  เว็บไซต์รวบรวมโน้ตดนตรีไทยของครูวรุฒ ลดการใช้กระดาษ<br>
-  สามารถติดตั้งบนมือถือและใช้แบบออฟไลน์ได้
+
+  <section class="features">
+    <h2>ความสามารถของเว็บไซต์</h2>
+
+    <h3>📱 ติดตั้งเป็นแอปและใช้งานออฟไลน์</h3>
+    <ul>
+      <li>ติดตั้งลงหน้าจอโทรศัพท์หรือคอมพิวเตอร์ได้เหมือนแอป (PWA) โดยกด "เพิ่มไปยังหน้าจอหลัก" หรือ "ติดตั้งแอป" จากเบราว์เซอร์</li>
+      <li>ระบบจะดาวน์โหลดโน้ตทุกหน้าเก็บไว้ในเครื่อง เปิดดูได้แม้ไม่มีอินเทอร์เน็ต</li>
+      <li>ด้านล่างหน้าแรกจะแสดงสถานะ ออนไลน์/ออฟไลน์ จำนวนหน้าที่พร้อมใช้ และเวลาที่อัปเดตล่าสุด พร้อมปุ่ม "อัปเดตโน้ตสำหรับออฟไลน์"</li>
+    </ul>
+
+    <h3>🎼 โน้ตดนตรีไทยระบบ ดรมฟ</h3>
+    <ul>
+      <li>โน้ตทั้งหมดเขียนด้วย <a href="./tools/thmjs-guide.html">thm.js</a> ซึ่งแปลงตัวเลขเป็นโน้ต ดรมฟ จัดเป็นห้องโน้ตอย่างเป็นระเบียบ</li>
+      <li>รวมโน้ตเพลงพื้นฐานสำหรับขลุ่ยเพียงออ จะเข้ ซอด้วง ซออู้ ขิม ปี่ใน ปี่พาทย์ หน้าทับ และการร้อง</li>
+      <li>มีบทเรียนเริ่มต้น เพลงไล่มือ เพลงเกร็ด เพลงตามโอกาส เพลงงานโรงเรียน เพลงแข่งขัน และเพลงป๊อปที่แปลงเป็นโน้ตไทย</li>
+      <li>หน้าที่มีหลายเพลงจะมีสารบัญ กดชื่อเพลงเพื่อข้ามไปยังเพลงนั้นได้ทันที</li>
+    </ul>
+
+    <h3>🔊 ฟังเสียงโน้ต</h3>
+    <ul>
+      <li><s>ในหน้าโน้ต กดที่ตารางโน้ตเพื่อให้เว็บเล่นเสียงทำนองของบรรทัดนั้น ช่วยให้ได้ยินทำนองก่อนลงมือฝึก</s></li>
+    </ul>
+
+    <h3>🎨 ปรับหน้าตาให้อ่านง่าย (ปุ่ม 🎨)</h3>
+    <ul>
+      <li>ปุ่ม <b>ก+</b> / <b>ก-</b> ขยายหรือย่อตัวอักษร เหมาะกับโทรศัพท์ที่ซูมหน้าจอไม่ได้</li>
+      <li>เลือกแบบอักษร สีพื้นหลัง สีตัวอักษร และสีห้องโน้ตได้ตามชอบ</li>
+      <li>เว็บจะจำค่าที่ตั้งไว้ เปิดครั้งต่อไปไม่ต้องตั้งใหม่</li>
+    </ul>
+
+    <h3>🎻 ตัวช่วยตั้งเสียง</h3>
+    <ul>
+      <li>หน้าซอด้วงและซออู้มีเครื่องตั้งเสียงในตัว ใช้ไมโครโฟนฟังเสียงสายและบอกว่าสูงหรือต่ำกว่าเสียงที่ควรเป็น</li>
+      <li><a href="./tools/freq.html">ตารางความถี่เสียงในดนตรีไทย</a> (เสียงกรมศิลป์)</li>
+    </ul>
+
+    <h3>🛠️ เครื่องมือสำหรับครูและผู้เขียนโน้ต</h3>
+    <ul>
+      <li><a href="./tools/thm2abcjs.html">แปลงโน้ตดนตรีไทยเป็นโน้ตสากล</a> (รุ่นทดลอง)</li>
+      <li><a href="./tools/transpose.html">ตัวเปลี่ยนเสียงโน้ตดนตรีไทย</a></li>
+      <li><a href="./tools/kong-writer.html">ตัวช่วยเขียนโน้ตฆ้องวง</a> และ <a href="./tools/kong1line-converter.html">แปลงโน้ตฆ้องบรรทัดเดียวเป็นสองบรรทัด</a></li>
+      <li><a href="./tools/khim-note-writer.html">ตัวช่วยเขียนโน้ตขิม</a></li>
+      <li><a href="./tools/bow-marker.html">ตัวสร้างเครื่องหมายคันชัก</a> สำหรับเครื่องสี</li>
+    </ul>
+
+    <h3>🌱 ลดการใช้กระดาษ</h3>
+    <ul>
+      <li>นักเรียนเปิดโน้ตจากมือถือหรือแท็บเล็ตได้เลย ไม่ต้องพิมพ์โน้ตแจก และครูแก้ไขโน้ตได้ทันทีโดยทุกคนเห็นฉบับล่าสุด</li>
+    </ul>
+  </section>
    <script>
     // Create QR code in the "qrcode" div
     new QRCode(document.getElementById("qrcode"), {
@@ -40,5 +125,6 @@
     });
 
   </script>
+  <script src="scripts/panel-center.js"></script>
 </body>
 </html>
