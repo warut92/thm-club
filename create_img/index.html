@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>สร้าง Story | ชมรมดนตรีไทย ชสว.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@600&family=Charm:wght@700&family=Chonburi&family=Itim&family=Kanit:wght@400;500;600;700&family=Mali:wght@600&family=Mitr:wght@500&family=Noto+Serif+Thai:wght@700&family=Pattaya&family=Prompt:wght@700&family=Sarabun:wght@400;700&family=Sriracha&display=swap">
+<link rel="stylesheet" href="story.css">
+<link rel="manifest" href="../manifest.json">
+<link rel="shortcut icon" href="../img/icon.png" type="image/x-icon">
+</head>
+<body>
+<div id="app">
+  <div id="frame">
+    <canvas id="cv" width="1080" height="1920"></canvas>
+
+    <div id="emptyHint" class="ui-layer hint">
+      <div>
+        <p class="big">สร้าง Story</p>
+        <p>แตะ <b>Aa</b> เพื่อพิมพ์ข้อความ<br>หรือเลือกรูป/วิดีโอจากแกลเลอรีด้านล่าง</p>
+      </div>
+    </div>
+
+    <!-- ===== หน้าหลัก ===== -->
+    <div id="mainUI" class="ui-layer">
+      <div class="tl">
+        <button id="btnNew" class="ic" data-icon="x" title="เริ่มใหม่"></button>
+        <button id="btnUndo" class="ic" data-icon="undo" title="ย้อนกลับ (Ctrl+Z)"></button>
+        <button id="btnRedo" class="ic" data-icon="redo" title="ทำซ้ำ (Ctrl+Y)"></button>
+      </div>
+      <div class="side">
+        <button class="ic" data-act="text" title="ข้อความ"><b class="aa">Aa</b></button>
+        <button class="ic" data-act="sticker" data-icon="smile" title="สติกเกอร์"></button>
+        <button class="ic" data-act="draw" data-icon="pen" title="วาด"></button>
+        <button class="ic" data-act="filter" data-icon="sparkles" title="ฟิลเตอร์ / ปรับแสง"></button>
+        <button class="ic" data-act="bg" data-icon="layers" title="พื้นหลัง"></button>
+        <button class="ic" data-act="template" data-icon="layout" title="เทมเพลต"></button>
+        <button class="ic" data-act="drafts" data-icon="folder" title="ฉบับร่าง"></button>
+      </div>
+      <div id="ctxBar" class="ctx" hidden></div>
+      <div class="bb">
+        <div class="grp">
+          <button id="btnCamera" class="ic" data-icon="camera" title="กล้อง"></button>
+          <button id="btnGallery" class="ic" data-icon="image" title="เลือกรูป/วิดีโอ"></button>
+        </div>
+        <div class="grp">
+          <button id="btnSaveDraft" class="ic" data-icon="bookmark" title="บันทึกร่าง"></button>
+          <button id="btnDownload" class="ic" data-icon="download" title="ดาวน์โหลด"></button>
+          <button id="btnShare" class="pill-btn" title="แชร์"><span>แชร์</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="trash" class="trash" data-icon="trash" hidden></div>
+
+    <!-- ===== แก้ไขข้อความ ===== -->
+    <div id="textUI" class="ui-layer overlay" hidden>
+      <div class="topbar">
+        <div class="grp">
+          <button id="tStyle" class="ic" title="สไตล์ข้อความ"><b class="aa boxed">A</b></button>
+          <button id="tAlign" class="ic" title="จัดตำแหน่ง"></button>
+          <button id="tPick" class="ic" data-icon="pipette" title="ดูดสีจากภาพ"></button>
+        </div>
+        <button id="tDone" class="pill-btn sm">เสร็จ</button>
+      </div>
+      <div class="vs"><input type="range" id="tSize" min="28" max="260" step="1"></div>
+      <div id="tWrap"><textarea id="tInput" rows="1" placeholder="พิมพ์ข้อความ..." spellcheck="false"></textarea></div>
+      <div class="bottombar">
+        <div id="tFonts" class="chips"></div>
+        <div id="tColors" class="swatches"></div>
+      </div>
+    </div>
+
+    <!-- ===== วาด ===== -->
+    <div id="drawUI" class="ui-layer" hidden>
+      <div class="topbar">
+        <button id="dUndo" class="ic" data-icon="undo" title="ย้อนกลับ"></button>
+        <div id="dTools" class="tools"></div>
+        <button id="dDone" class="pill-btn sm">เสร็จ</button>
+      </div>
+      <div class="vs"><input type="range" id="dSize" min="4" max="80" step="1"></div>
+      <div class="bottombar">
+        <div id="dColors" class="swatches"></div>
+      </div>
+    </div>
+
+    <div id="pickHint" class="pick-hint" hidden>แตะบนภาพเพื่อดูดสี <button id="pickCancel">ยกเลิก</button></div>
+  </div>
+</div>
+
+<!-- ===== Bottom sheets ===== -->
+<div id="scrim" hidden></div>
+
+<section class="sheet" id="sheetSticker">
+  <div class="grab"></div>
+  <div class="sh-head">สติกเกอร์</div>
+  <div class="sh-body">
+    <div class="stk-grid" id="stkTypes"></div>
+    <div class="sec-title">
+      <span>สติกเกอร์ของฉัน</span>
+      <span class="row">
+        <button id="myAdd" class="mini-btn">+ เพิ่มรูปเป็นสติกเกอร์</button>
+        <button id="myManage" class="mini-btn ghost">จัดการ</button>
+      </span>
+    </div>
+    <label class="check"><input type="checkbox" id="myAutoCut"> ลบพื้นหลังสีเรียบให้อัตโนมัติตอนเพิ่ม</label>
+    <div id="myGrid" class="my-grid"></div>
+    <div class="sec-title"><span>อีโมจิ</span></div>
+    <div id="emojiTabs" class="chips tabs"></div>
+    <div id="emojiGrid" class="emoji-grid"></div>
+  </div>
+</section>
+
+<section class="sheet" id="sheetBg">
+  <div class="grab"></div>
+  <div class="sh-head">พื้นหลัง</div>
+  <div class="sh-body">
+    <div class="row wrap">
+      <button class="mini-btn" id="bgGallery">🖼️ รูป/วิดีโอจากเครื่อง</button>
+      <button class="mini-btn" id="bgCamera">📷 กล้อง</button>
+      <button class="mini-btn ghost" id="bgReset">รีเซ็ตตำแหน่งรูป</button>
+    </div>
+    <p class="note">ลากเพื่อเลื่อนรูป ถ่างนิ้วหรือหมุนล้อเมาส์เพื่อซูม (Shift + ล้อเมาส์ = หมุน)</p>
+    <div class="sec-title"><span>สีพื้น</span></div>
+    <div id="bgColors" class="swatches wrap"></div>
+    <div class="sec-title"><span>ไล่เฉดสี</span></div>
+    <div id="bgGrads" class="grad-grid"></div>
+    <div class="row custom-grad">
+      <span>กำหนดเอง</span>
+      <input type="color" id="gradA" value="#4f5bd5">
+      <input type="color" id="gradB" value="#962fbf">
+      <button class="mini-btn" id="gradApply">ใช้</button>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="sheetFilter">
+  <div class="grab"></div>
+  <div class="sh-head">ฟิลเตอร์ <button class="mini-btn ghost" id="fReset">รีเซ็ต</button></div>
+  <div class="sh-body">
+    <div id="fPresets" class="presets"></div>
+    <div class="sliders">
+      <label>ความสว่าง <input type="range" id="fB" min="-100" max="100" value="0"><output></output></label>
+      <label>คอนทราสต์ <input type="range" id="fC" min="-100" max="100" value="0"><output></output></label>
+      <label>ความอิ่มสี <input type="range" id="fS" min="-100" max="100" value="0"><output></output></label>
+      <label>อุณหภูมิสี <input type="range" id="fT" min="-100" max="100" value="0"><output></output></label>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="sheetTemplate">
+  <div class="grab"></div>
+  <div class="sh-head">เทมเพลต</div>
+  <div class="sh-body"><div id="tplGrid" class="card-grid"></div></div>
+</section>
+
+<section class="sheet" id="sheetDrafts">
+  <div class="grab"></div>
+  <div class="sh-head">ฉบับร่าง <button class="mini-btn" id="draftSaveNew">บันทึกงานนี้</button></div>
+  <div class="sh-body"><div id="draftGrid" class="card-grid"></div></div>
+</section>
+
+<section class="sheet" id="sheetDownload">
+  <div class="grab"></div>
+  <div class="sh-head">ดาวน์โหลด</div>
+  <div class="sh-body list">
+    <button class="list-btn" data-dl="png"><b>PNG</b><span>คมชัดที่สุด 1080 × 1920</span></button>
+    <button class="list-btn" data-dl="jpg"><b>JPG</b><span>ไฟล์เล็ก เหมาะกับส่งต่อ</span></button>
+    <button class="list-btn" data-dl="video" id="dlVideo"><b>วิดีโอ</b><span>บันทึกพร้อมพื้นหลังวิดีโอ (สูงสุด 60 วินาที)</span></button>
+  </div>
+</section>
+
+<!-- ===== Modal ===== -->
+<div id="modal" class="modal" hidden>
+  <form class="card" id="modalForm" autocomplete="off">
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody"></div>
+    <div class="actions">
+      <button type="button" class="mini-btn ghost" id="modalCancel">ยกเลิก</button>
+      <button type="submit" class="mini-btn" id="modalOk">ตกลง</button>
+    </div>
+  </form>
+</div>
+
+<!-- ===== Camera ===== -->
+<div id="camera" hidden>
+  <video id="camVideo" autoplay playsinline muted></video>
+  <div class="cam-top">
+    <button id="camClose" class="ic" data-icon="x" title="ปิด"></button>
+    <span id="camTimer"></span>
+    <button id="camFlip" class="ic" data-icon="flip" title="สลับกล้อง"></button>
+  </div>
+  <div class="cam-bottom">
+    <button id="camShutter" class="shutter" title="ถ่าย"></button>
+    <div class="cam-modes">
+      <button data-m="photo" class="on">รูปภาพ</button>
+      <button data-m="video">วิดีโอ</button>
+    </div>
+  </div>
+</div>
+
+<div id="busy" hidden><div class="spinner"></div><p></p></div>
+<div id="toast"></div>
+
+<input type="file" id="fileBg" accept="image/*,video/*" hidden>
+<input type="file" id="filePhoto" accept="image/*" hidden>
+<input type="file" id="fileMy" accept="image/*" multiple hidden>
+
+<script src="story.js"></script>
+</body>
+</html>
