@@ -5,6 +5,7 @@ fontControl.classList.add("font-control");
 // === CREATE BUTTON (🎨) ===
 const toggleBtn = document.createElement("button");
 toggleBtn.textContent = "🎨";
+toggleBtn.title = "ตั้งค่าการแสดงผล";
 toggleBtn.classList.add("toggle-btn");
 
 // === CREATE PANEL ===
@@ -27,7 +28,7 @@ decreaseBtn.textContent = "ก-";
 
 const fontSizePanel = document.createElement("span");
 fontSizePanel.className = "fontSize";
-fontSizePanel.textContent = localStorage.getItem("fontSize");
+fontSizePanel.textContent = localStorage.getItem("fontSize") || 20;
 
 sizeControl.appendChild(increaseBtn);
 sizeControl.appendChild(decreaseBtn);
@@ -51,7 +52,13 @@ fontList.forEach(font => {
 const option = document.createElement("option");
 option.value = font;
 option.textContent = `${prefixText}: ${font}`;
+option.style.fontFamily = `'${font}', sans-serif`; // แสดงชื่อฟอนต์ด้วยฟอนต์นั้น
 select.appendChild(option);
+});
+
+// ช่องเลือกแสดงด้วยฟอนต์ที่เลือกอยู่
+select.addEventListener("change", () => {
+select.style.fontFamily = `'${select.value}', sans-serif`;
 });
 
 return select;
@@ -69,26 +76,22 @@ const bgControl = document.createElement("div");
 bgControl.classList.add("bg-control");
 
 const bgTitle = document.createElement("div");
+bgTitle.classList.add("section-title");
 bgTitle.textContent = "สีพื้นหลัง";
 bgControl.appendChild(bgTitle);
 
 // สร้างปุ่มเลือกสี: color = "default" คือปุ่มคืนค่าเริ่มต้น (แสดงเป็น ↺)
 function createColorButton(color, onClick) {
 const btn = document.createElement("button");
-btn.style.width = "24px";
-btn.style.height = "24px";
-btn.style.margin = "2px";
-btn.style.cursor = "pointer";
-btn.style.padding = "0";
+btn.classList.add("swatch");
 
 if (color === "default") {
 btn.textContent = "↺";
 btn.title = "ค่าเริ่มต้น";
-btn.style.background = "#fff";
-btn.style.border = "1px dashed #999";
+btn.classList.add("swatch-special");
 } else {
 btn.style.background = color;
-btn.style.border = "1px solid #999";
+btn.title = color;
 }
 
 btn.addEventListener("click", () => onClick(color));
@@ -140,6 +143,7 @@ const fontColorControl = document.createElement("div");
 fontColorControl.classList.add("font-color-control");
 
 const fontColorTitle = document.createElement("div");
+fontColorTitle.classList.add("section-title");
 fontColorTitle.textContent = "สีตัวอักษร";
 fontColorControl.appendChild(fontColorTitle);
 
@@ -176,6 +180,7 @@ const borderControl = document.createElement("div");
 borderControl.classList.add("border-control");
 
 const borderTitle = document.createElement("div");
+borderTitle.classList.add("section-title");
 borderTitle.textContent = "สีห้องโน้ต";
 borderControl.appendChild(borderTitle);
 
@@ -213,19 +218,15 @@ const borderColors = [
     borderColors.forEach(color => {
 
         const btn = document.createElement("button");
-        
-        btn.style.width = "24px";
-        btn.style.height = "24px";
-        btn.style.margin = "2px";
-        btn.style.cursor = "pointer";
-        
+        btn.classList.add("swatch");
+
         if (color === "transparent") {
         btn.textContent = "✕";
-        btn.style.background = "#fff";
-        btn.style.border = "1px dashed #999";
+        btn.title = "ไม่มีเส้น";
+        btn.classList.add("swatch-special");
         } else {
         btn.style.background = color;
-        btn.style.border = "1px solid #999";
+        btn.title = color;
         }
         
         btn.addEventListener("click", () => {
@@ -265,14 +266,22 @@ updatePanelColors();
 // =========================
 // 🔹 APPEND TO PANEL
 // =========================
+// ฟอนต์อยู่บนสุดของ panel
+const fontSelectControl = document.createElement("div");
+fontSelectControl.classList.add("font-select-control");
+const fontSelectTitle = document.createElement("div");
+fontSelectTitle.classList.add("section-title");
+fontSelectTitle.textContent = "ฟอนต์";
+fontSelectControl.appendChild(fontSelectTitle);
+fontSelectControl.appendChild(hFontSelect);
+fontSelectControl.appendChild(tableFontSelect);
+panel.appendChild(fontSelectControl);
+
 panel.appendChild(sizeControl);
 
 panel.appendChild(bgControl);
 panel.appendChild(fontColorControl);
 panel.appendChild(borderControl);
-
-panel.appendChild(hFontSelect);
-panel.appendChild(tableFontSelect);
 
 // =========================
 // 🔹 APPEND EVERYTHING
@@ -289,11 +298,12 @@ toggleBtn.addEventListener("click", () => {
     i++
     let num = i%2
     if (num == 1) {
-        toggleBtn.textContent = "❌";
+        toggleBtn.textContent = "✕";
     } else {
         toggleBtn.textContent = "🎨";
     }
 panel.classList.toggle("hiddenPanel");
+toggleBtn.classList.toggle("is-open", !panel.classList.contains("hiddenPanel"));
 });
 
 // =========================
@@ -351,6 +361,8 @@ const savedTableFont = localStorage.getItem("tableFont") || "Tlwg Typist";
 
 hFontSelect.value = savedHFont;
 tableFontSelect.value = savedTableFont;
+hFontSelect.style.fontFamily = `'${savedHFont}', sans-serif`;
+tableFontSelect.style.fontFamily = `'${savedTableFont}', sans-serif`;
 
 applyFonts();
 // === PWA: โหลด script-pwa.js เพื่อให้ทุกหน้าใช้งานออฟไลน์ได้ ===

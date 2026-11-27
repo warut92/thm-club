@@ -139,31 +139,83 @@ body {
   margin-left: 20px;
 }
 
+/* ==========================
+   Font / Display Control (panel-center.js, fontSize.js)
+   ========================== */
 .font-control {
-  font-size: 30px;
   position: fixed;
   top: 40px;
-  right: 0px;
-  background-color: #e0e0e0;
-  background-color: var(--panel-bg);
-  border: 2px solid var(--panel-border);
+  right: 12px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 16px;
+  font-family: Sarabun, sans-serif;
 }
 
+/* ปุ่มวงกลมเปิด/ปิด panel */
 .toggle-btn {
-  font-size: 40px;
-  padding: 0px;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  line-height: 1;
+  color: inherit;
   background-color: #e0e0e0;
   background-color: var(--panel-bg);
   border: 2px solid var(--panel-border);
+  border-radius: 50%;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
   cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+.toggle-btn:hover {
+  transform: scale(1.08) rotate(-8deg);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.3);
+}
+
+.toggle-btn:active {
+  transform: scale(0.95);
+}
+
+.toggle-btn.is-open {
+  font-size: 22px;
+  transform: rotate(90deg);
+}
+
+.toggle-btn:focus-visible,
+.font-panel button:focus-visible,
+.font-panel select:focus-visible {
+  outline: 3px solid #4a90e2;
+  outline-offset: 2px;
+}
+
+/* กล่อง panel */
 .font-panel {
   margin-top: 10px;
-  padding: 10px;
+  width: 260px;
+  max-height: calc(100vh - 130px);
+  overflow-y: auto;
+  padding: 14px;
+  box-sizing: border-box;
   background-color: #e0e0e0;
   background-color: var(--panel-bg);
-  font-size: 20px;
+  border: 2px solid var(--panel-border);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  font-size: 16px;
+  animation: panelIn 0.18s ease-out;
+  transform-origin: top right;
+}
+
+@keyframes panelIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
 }
 
 /* ซ่อน */
@@ -171,18 +223,141 @@ body {
   display: none;
 }
 
+/* แต่ละหมวดใน panel */
+.font-panel .font-select-control,
+.font-panel .size-control,
+.font-panel .bg-control,
+.font-panel .font-color-control,
+.font-panel .border-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--panel-border) 30%, transparent);
+}
+
+.font-panel > :last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.font-panel .section-title {
+  flex-basis: 100%;
+  font-size: 14px;
+  font-weight: bold;
+  opacity: 0.8;
+}
+
+/* ก- [ขนาด] ก+ : ยกเลิก position:fixed ของปุ่มแบบเดิมเมื่ออยู่ใน panel */
+.font-panel .size-control {
+  justify-content: space-between;
+}
+
+.font-panel .increaseBtn,
+.font-panel .decreaseBtn,
+.font-panel .fontSize {
+  position: static;
+  width: auto;
+  margin: 0;
+  box-sizing: border-box;
+  height: 42px;
+  font-size: 20px;
+  border-radius: 10px;
+}
+
+.font-panel .decreaseBtn { order: 1; }
+.font-panel .fontSize    { order: 2; }
+.font-panel .increaseBtn { order: 3; }
+
+.font-panel .increaseBtn,
+.font-panel .decreaseBtn {
+  flex: 0 0 64px;
+  background: var(--panel-base);
+  border: 1px solid var(--panel-border);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.font-panel .increaseBtn:hover,
+.font-panel .decreaseBtn:hover {
+  background: color-mix(in srgb, var(--panel-base) 80%, black);
+}
+
+.font-panel .increaseBtn:active,
+.font-panel .decreaseBtn:active {
+  transform: scale(0.94);
+}
+
+.font-panel .fontSize {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  font-weight: bold;
+}
+
+.font-panel .fontSize::after {
+  content: " px";
+  font-size: 13px;
+  font-weight: normal;
+  opacity: 0.7;
+  margin-left: 2px;
+}
+
+/* ปุ่มเลือกสี */
+.font-panel .swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid color-mix(in srgb, var(--panel-border) 40%, #999);
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 1;
+  color: #555;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.font-panel .swatch:hover {
+  transform: scale(1.15);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.font-panel .swatch-special {
+  background: #fff;
+  border-style: dashed;
+}
+
+/* ช่องเลือกฟอนต์ */
 .font-panel select {
   display: block;
   width: 100%;
-  margin-top: 5px;
+  margin-top: 0;
+  padding: 8px 10px;
+  font-size: 16px;
+  color: inherit;
+  background: var(--panel-base);
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  cursor: pointer;
 }
 
-/* ปุ่ม ก+ ก- ตัวเลขขนาด และช่องเลือกฟอนต์ ใช้สีตัวอักษรที่เลือก (อ่านออกบนพื้นเข้ม) */
-.toggle-btn,
+/* ปุ่ม ก+ ก- ตัวเลขขนาด ใช้สีตัวอักษรที่เลือก (อ่านออกบนพื้นเข้ม) */
 .size-control button,
-.fontSize,
-.font-panel select {
+.fontSize {
   color: inherit;
+}
+
+@media (max-width: 480px) {
+  .font-control { top: 30px; right: 8px; }
+  .toggle-btn { width: 44px; height: 44px; font-size: 22px; }
+  .font-panel { width: min(260px, calc(100vw - 24px)); }
 }
 
 table {
