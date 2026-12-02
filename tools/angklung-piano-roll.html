@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Piano Roll อังกะลุง ๗ เสียง</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fbf7ef;
+    --panel: #ffffff;
+    --ink: #2b2118;
+    --muted: #7a6a58;
+    --line: #e6dccb;
+    --line-strong: #c9b89c;
+    --accent: #8a4b1f;
+    --cell-w: 34px;
+    --row-h: 54px;
+    --label-w: 132px;
+
+    --n1: #e53935; /* ด */
+    --n2: #fb8c00; /* ร */
+    --n3: #f2c200; /* ม */
+    --n4: #43a047; /* ฟ */
+    --n5: #1e88e5; /* ซ */
+    --n6: #3949ab; /* ล */
+    --n7: #8e24aa; /* ท */
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Sarabun', 'Tahoma', sans-serif;
+    font-size: 16px;
+    padding: 12px 16px 40px;
+  }
+  a { color: var(--accent); }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+  h1 { font-size: 1.5rem; margin: 6px 0; }
+  .sub { color: var(--muted); font-size: .95rem; }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 12px; margin: 10px 0;
+  }
+  .group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  button, select, input[type=number] {
+    font: inherit; font-size: .95rem;
+    border: 1px solid var(--line-strong); background: #fff; color: var(--ink);
+    border-radius: 8px; padding: 6px 10px; cursor: pointer;
+  }
+  button:hover { background: #f5ede0; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; min-width: 96px; }
+  button.primary:hover { background: #6f3b17; }
+  label { font-size: .95rem; }
+  input[type=range] { width: 120px; accent-color: var(--accent); }
+  .sep { width: 1px; align-self: stretch; background: var(--line); }
+
+  /* ===== Now playing ===== */
+  .stage { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .now, .next {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 8px 14px; display: flex; align-items: center; gap: 14px; min-height: 92px;
+  }
+  .now { flex: 1 1 320px; }
+  .next { flex: 0 1 260px; opacity: .85; }
+  .now .tag, .next .tag { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+  .bubbles { display: flex; gap: 10px; flex-wrap: wrap; }
+  .bubble {
+    width: 72px; height: 72px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 2.4rem; font-weight: 700; color: #fff;
+    text-shadow: 0 1px 2px rgba(0,0,0,.35);
+    animation: pop .18s ease-out;
+  }
+  .next .bubble { width: 48px; height: 48px; font-size: 1.6rem; animation: none; }
+  @keyframes pop { from { transform: scale(.7); } to { transform: scale(1); } }
+  .empty { color: var(--muted); font-size: 1.1rem; }
+
+  /* ===== Roll ===== */
+  .roll-wrap {
+    display: flex; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 12px; overflow: hidden;
+  }
+  .labels { flex: 0 0 var(--label-w); border-right: 2px solid var(--line-strong); background: #fffdf8; z-index: 2; }
+  .labels .head, .grid-scroll .head { height: 28px; border-bottom: 1px solid var(--line-strong); }
+  .labels .head { font-size: .8rem; color: var(--muted); display: flex; align-items: center; padding-left: 8px; }
+  .lab {
+    height: var(--row-h); display: flex; align-items: center; gap: 6px;
+    padding: 0 6px; border-bottom: 1px solid var(--line);
+  }
+  .lab .key {
+    flex: 1; height: 42px; border-radius: 8px; border: none; color: #fff;
+    font-size: 1.5rem; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.35);
+    display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0;
+  }
+  .lab .key small { font-size: .7rem; font-weight: 400; opacity: .9; }
+  .lab .key.hit { filter: brightness(1.25); transform: scale(.96); }
+  .lab .mute { padding: 4px 6px; font-size: .8rem; min-width: 38px; }
+  .lab .mute.on { background: #2b2118; color: #fff; }
+  .lab.muted .key { opacity: .35; }
+
+  .grid-scroll { flex: 1; overflow-x: auto; position: relative; }
+  .grid { position: relative; }
+  .ruler { display: flex; position: sticky; top: 0; background: #fffdf8; }
+  .ruler div {
+    flex: 0 0 calc(var(--cell-w) * 4); font-size: .8rem; color: var(--muted);
+    border-left: 2px solid var(--line-strong); padding: 5px 0 0 4px; cursor: pointer;
+  }
+  .ruler div:hover { background: #f5ede0; }
+  .row { display: flex; height: var(--row-h); border-bottom: 1px solid var(--line); }
+  .cell {
+    flex: 0 0 var(--cell-w); height: 100%;
+    border-left: 1px solid #f0e8da; position: relative; cursor: crosshair;
+    touch-action: none;
+  }
+  .cell.bar { border-left: 2px solid var(--line-strong); }
+  .cell.beat2 { background: #fcf8f1; }
+  .row:hover .cell:not(.on) { background-color: #f7f0e3; }
+  .cell.on { background: var(--c); cursor: pointer; }
+  .cell.on::after { content: ''; position: absolute; top: 7px; bottom: 7px; left: -2px; right: 0; background: var(--c); }
+  .cell.on { background: transparent; }
+  .cell.on.start::after { left: 3px; border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+  .cell.on.end::after { right: 3px; border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+  .cell.on.start::before {
+    content: attr(data-n); position: absolute; z-index: 1; left: 7px; top: 50%;
+    transform: translateY(-50%); color: #fff; font-weight: 700; font-size: 1.15rem;
+    text-shadow: 0 1px 2px rgba(0,0,0,.4); pointer-events: none;
+  }
+  .cell.on.playing::after { filter: brightness(1.3) saturate(1.2); box-shadow: 0 0 0 3px rgba(0,0,0,.15); }
+  .playhead {
+    position: absolute; top: 28px; bottom: 0; width: var(--cell-w);
+    background: rgba(138, 75, 31, .14); border-left: 3px solid var(--accent);
+    pointer-events: none; display: none; z-index: 3;
+  }
+  .ching-row { display: flex; height: 26px; }
+  .ching-row div {
+    flex: 0 0 var(--cell-w); font-size: .72rem; color: var(--muted);
+    display: grid; place-items: center; border-left: 1px solid transparent;
+  }
+  .labels .ching-lab { height: 26px; font-size: .78rem; color: var(--muted); display: flex; align-items: center; padding-left: 8px; }
+
+  /* ===== Notation panel ===== */
+  details.panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px 12px; margin-top: 12px;
+  }
+  details.panel summary { cursor: pointer; font-weight: 600; }
+  textarea {
+    width: 100%; min-height: 140px; font-family: 'Courier New', monospace; font-size: 1rem;
+    border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px; margin: 8px 0;
+    background: #fffdf8; color: var(--ink);
+  }
+  .msg { color: var(--accent); font-size: .9rem; min-height: 1.2em; }
+  .help { color: var(--muted); font-size: .92rem; line-height: 1.6; }
+  .help kbd { background: #fff; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 5px; font-size: .85em; }
+
+  @media (max-width: 600px) {
+    :root { --cell-w: 30px; --row-h: 48px; --label-w: 96px; }
+    .lab .key small { display: none; }
+    .bubble { width: 56px; height: 56px; font-size: 1.9rem; }
+  }
+</style>
+</head>
+<body>
+<a href="../index.html">กลับหน้าหลัก</a>
+<header>
+  <h1>🎋 Piano Roll อังกะลุง ๗ เสียง</h1>
+  <span class="sub">ด ร ม ฟ ซ ล ท · สื่อการสอนอังกะลุงดนตรีไทย</span>
+</header>
+
+<div class="toolbar">
+  <div class="group">
+    <button id="playBtn" class="primary">▶ เล่น</button>
+    <button id="rewindBtn" title="กลับไปต้นเพลง">⏮</button>
+    <label><input type="checkbox" id="loopChk" checked> วนซ้ำ</label>
+  </div>
+  <div class="sep"></div>
+  <div class="group">
+    <label for="tempo">ความเร็ว</label>
+    <input type="range" id="tempo" min="60" max="300" value="150">
+    <span id="tempoVal">150</span>
+  </div>
+  <div class="sep"></div>
+  <div class="group">
+    <label for="tuning">ระบบเสียง</label>
+    <select id="tuning">
+      <option value="thai">ไทย (๗ เสียงเท่า)</option>
+      <option value="west">สากล (C major)</option>
+    </select>
+    <label><input type="checkbox" id="chingChk" checked> ฉิ่ง</label>
+  </div>
+  <div class="sep"></div>
+  <div class="group">
+    <span>ห้อง</span>
+    <button id="barMinus">−</button>
+    <span id="barCount">8</span>
+    <button id="barPlus">+</button>
+  </div>
+  <div class="sep"></div>
+  <div class="group">
+    <select id="songSel">
+      <option value="">— เพลงตัวอย่าง —</option>
+    </select>
+    <button id="clearBtn">ล้างทั้งหมด</button>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="now"><span class="tag">เขย่าตอนนี้</span><div class="bubbles" id="nowBox"><span class="empty">กด ▶ เล่น</span></div></div>
+  <div class="next"><span class="tag">ถัดไป</span><div class="bubbles" id="nextBox"></div></div>
+</div>
+
+<div class="roll-wrap">
+  <div class="labels" id="labels"></div>
+  <div class="grid-scroll" id="gridScroll">
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+
+<details class="panel" open>
+  <summary>โน้ตตัวเลข (นำเข้า / ส่งออก)</summary>
+  <textarea id="notation" spellcheck="false" placeholder="---- -555 6535 -6-1* ..."></textarea>
+  <div class="group">
+    <button id="importBtn">⬇ นำเข้าโน้ตลงตาราง</button>
+    <button id="exportBtn">⬆ ส่งออกจากตาราง</button>
+    <label><input type="checkbox" id="holdChk" checked> ลากเสียงยาวตามขีด (-) จนถึงโน้ตถัดไป</label>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="help">
+    ใช้ตัวเลขแบบเดียวกับโน้ตในเว็บนี้: <b>1=ด 2=ร 3=ม 4=ฟ 5=ซ 6=ล 7=ท</b>, ขีด <b>-</b> = เว้น/ลากเสียง, ๔ ตัวต่อ ๑ ห้อง
+    (โน้ตเสียงสูง เช่น <b>8 9 1* 2*</b> จะถูกพับลงมาเป็น ๗ เสียงนี้)
+  </div>
+</details>
+
+<details class="panel">
+  <summary>วิธีใช้ในห้องเรียน</summary>
+  <div class="help">
+    • <b>วางโน้ต:</b> คลิกช่องว่าง แล้วลากไปทางขวาเพื่อให้เสียงยาว (เขย่าค้าง) · <b>ลบโน้ต:</b> คลิกที่แถบโน้ต<br>
+    • <b>แบ่งกลุ่มนักเรียน:</b> ให้นักเรียนแต่ละกลุ่มถืออังกะลุงคนละเสียง สีของแถวคือสีประจำเสียง (อาจติดสติกเกอร์สีเดียวกันที่อังกะลุง)<br>
+    • <b>โหมดฝึก:</b> กดปุ่ม <b>ปิด</b> หลังชื่อเสียงเพื่อปิดเสียงคอมพิวเตอร์ ให้กลุ่มนั้นเขย่าเองเมื่อแถบสีวิ่งมาถึง<br>
+    • <b>ช่อง “เขย่าตอนนี้”</b> แสดงเสียงที่ต้องเขย่าแบบตัวใหญ่ เหมาะกับการฉายขึ้นจอ<br>
+    • คลิกหมายเลขห้องด้านบนเพื่อเริ่มเล่นจากห้องนั้น · คลิกชื่อเสียงด้านซ้ายเพื่อฟังเสียงตัวอย่าง<br>
+    • คีย์ลัด: <kbd>Space</kbd> เล่น/หยุด · <kbd>1</kbd>–<kbd>7</kbd> ฟังเสียง ด–ท<br>
+    • งานในตารางจะถูกบันทึกไว้ในเบราว์เซอร์นี้โดยอัตโนมัติ
+  </div>
+</details>
+
+<script>
+(() => {
+  // ===================== ข้อมูลเสียง =====================
+  const NOTES = [
+    { th: 'ด', en: 'Do' }, { th: 'ร', en: 'Re' }, { th: 'ม', en: 'Mi' },
+    { th: 'ฟ', en: 'Fa' }, { th: 'ซ', en: 'Sol' }, { th: 'ล', en: 'La' }, { th: 'ท', en: 'Ti' },
+  ];
+  const COLORS = ['--n1','--n2','--n3','--n4','--n5','--n6','--n7']
+    .map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+  const ROW_ORDER = [6,5,4,3,2,1,0]; // แสดง ท ด้านบน ด ด้านล่าง
+  const BASE_FREQ = 261.63;          // ด ≈ C4
+  const WEST_SEMIS = [0,2,4,5,7,9,11];
+
+  const SONGS = {
+    'ล่องแม่ปิง': `---- -555 6535 -6-1* ---- 5651* 5651* 3*2*5*3*
+---- 5123 2353 21-2 ---- 5123 2353 21-2
+-356 -1*-2* -3*5*2* 3*2*1*6 -123 -5-6 561*6 -555`,
+    'ฟ้อนเงี้ยว': `---- ---3 ---- -5-6 ---- -2-3 ---- -5-6
+---- ---3 ---- -5-6 -8-6 -5-1 ---2 -3-5
+---- ---3 ---- -5-6 -8-6 -5-1 ---2 ---3
+---- -321 ---- -6-1 -666 -3-2 -1-6 -5-6`,
+    'เพลงช้าง (พม่าเขว)': `---- ---5 ---5 ---5 ---- -5-3 --23 -5-1
+---- ---5 ---5 ---5 ---- -5-3 --23 -5-1
+---- -5-3 --23 -1-2 -1*-6 -1*-1* --56 -1*--
+-1*-6 -1*-1* --56 -1*-- -5-6 -5-3 ---2 ---1`,
+    'เต้ยโขง': `---- ---6 ---5 -3-6 ---5 -8-6 ---5 -3-6
+---- ---6 ---5 -3-6 ---5 -8-6 ---5 -3-6
+---- -5-3 ---2 -1-3 ---2 -5-3 ---2 -1-6
+---1 -2-3 -2-1 -5-6 ---1 -2-3 -2-1 -5-6`,
+    'บันไดเสียง ด–ท': `-1-2 -3-4 -5-6 -7-- -7-6 -5-4 -3-2 -1--`,
+  };
+
+  // ===================== สถานะ =====================
+  const STEPS_PER_BAR = 4;
+  let bars = 8;
+  // grid[note][step] = 0 ว่าง | 1 หัวโน้ต | 2 ลากเสียงต่อ
+  let grid = makeGrid(bars * STEPS_PER_BAR);
+  const muted = new Array(7).fill(false);
+
+  function makeGrid(n) { return Array.from({ length: 7 }, () => new Array(n).fill(0)); }
+  const steps = () => bars * STEPS_PER_BAR;
+
+  // ===================== DOM =====================
+  const $ = id => document.getElementById(id);
+  const gridEl = $('grid'), labelsEl = $('labels'), scrollEl = $('gridScroll');
+  let cellEls = []; // [note][step]
+  let playheadEl;
+
+  function buildLabels() {
+    labelsEl.innerHTML = '<div class="head">เสียง / ปิดเสียง</div>';
+    ROW_ORDER.forEach(n => {
+      const lab = document.createElement('div');
+      lab.className = 'lab' + (muted[n] ? ' muted' : '');
+      const key = document.createElement('button');
+      key.className = 'key';
+      key.style.background = COLORS[n];
+      key.innerHTML = `${NOTES[n].th}<small>${n + 1}</small>`;
+      key.title = `ฟังเสียง ${NOTES[n].th} (กด ${n + 1})`;
+      key.addEventListener('pointerdown', () => previewNote(n));
+      const mute = document.createElement('button');
+      mute.className = 'mute' + (muted[n] ? ' on' : '');
+      mute.textContent = muted[n] ? 'ปิด' : 'เปิด';
+      mute.title = 'ปิดเสียงแถวนี้ ให้นักเรียนเขย่าเอง';
+      mute.addEventListener('click', () => {
+        muted[n] = !muted[n];
+        buildLabels();
+        save();
+      });
+      lab.append(key, mute);
+      lab.dataset.note = n;
+      labelsEl.appendChild(lab);
+    });
+    const ch = document.createElement('div');
+    ch.className = 'ching-lab'; ch.textContent = 'ฉิ่ง';
+    labelsEl.appendChild(ch);
+  }
+
+  function buildGrid() {
+    gridEl.innerHTML = '';
+    cellEls = Array.from({ length: 7 }, () => []);
+    const ruler = document.createElement('div');
+    ruler.className = 'ruler head';
+    for (let b = 0; b < bars; b++) {
+      const d = document.createElement('div');
+      d.textContent = 'ห้อง ' + (b + 1);
+      d.title = 'เริ่มเล่นจากห้องนี้';
+      d.addEventListener('click', () => { startStep = b * STEPS_PER_BAR; if (playing) stop(); play(); });
+      ruler.appendChild(d);
+    }
+    gridEl.appendChild(ruler);
+
+    ROW_ORDER.forEach(n => {
+      const row = document.createElement('div');
+      row.className = 'row';
+      for (let s = 0; s < steps(); s++) {
+        const c = document.createElement('div');
+        c.className = 'cell' + (s % STEPS_PER_BAR === 0 ? ' bar' : '') + (Math.floor(s / STEPS_PER_BAR) % 2 ? ' beat2' : '');
+        c.dataset.n = NOTES[n].th;
+        c.dataset.note = n; c.dataset.step = s;
+        c.style.setProperty('--c', COLORS[n]);
+        row.appendChild(c);
+        cellEls[n][s] = c;
+      }
+      gridEl.appendChild(row);
+    });
+
+    const ching = document.createElement('div');
+    ching.className = 'ching-row';
+    for (let s = 0; s < steps(); s++) {
+      const d = document.createElement('div');
+      const kind = chingAt(s);
+      d.textContent = kind === 1 ? 'ฉิ่ง' : kind === 2 ? 'ฉับ' : '';
+      ching.appendChild(d);
+    }
+    gridEl.appendChild(ching);
+
+    playheadEl = document.createElement('div');
+    playheadEl.className = 'playhead';
+    gridEl.appendChild(playheadEl);
+    $('barCount').textContent = bars;
+    paintAll();
+  }
+
+  function paintRow(n) {
+    const row = grid[n];
+    for (let s = 0; s < row.length; s++) {
+      const c = cellEls[n][s], v = row[s];
+      const on = v !== 0;
+      c.classList.toggle('on', on);
+      c.classList.toggle('start', v === 1);
+      c.classList.toggle('end', on && row[s + 1] !== 2);
+    }
+  }
+  function paintAll() { for (let n = 0; n < 7; n++) paintRow(n); }
+
+  // ฉิ่งตกท้ายห้อง: ห้องคี่ = ฉิ่ง, ห้องคู่ = ฉับ
+  function chingAt(s) {
+    if (s % STEPS_PER_BAR !== STEPS_PER_BAR - 1) return 0;
+    return Math.floor(s / STEPS_PER_BAR) % 2 === 0 ? 1 : 2;
+  }
+
+  // ===================== แก้ไขโน้ต =====================
+  function noteBounds(n, s) {
+    let a = s; while (a > 0 && grid[n][a] === 2) a--;
+    let b = s; while (b + 1 < steps() && grid[n][b + 1] === 2) b++;
+    return [a, b];
+  }
+  let drag = null;
+  gridEl.addEventListener('pointerdown', e => {
+    const c = e.target.closest('.cell'); if (!c) return;
+    const n = +c.dataset.note, s = +c.dataset.step;
+    e.preventDefault();
+    if (grid[n][s]) {
+      const [a, b] = noteBounds(n, s);
+      for (let i = a; i <= b; i++) grid[n][i] = 0;
+      paintRow(n); save(); return;
+    }
+    grid[n][s] = 1;
+    drag = { n, s, end: s };
+    paintRow(n);
+    previewNote(n, 0.25);
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const c = el && el.closest && el.closest('.cell'); if (!c) return;
+    let target = +c.dataset.step;
+    const { n, s } = drag;
+    // ขยายได้จนชนโน้ตถัดไปเท่านั้น
+    let limit = s; while (limit + 1 < steps() && (limit + 1 <= drag.end || grid[n][limit + 1] === 0)) limit++;
+    target = Math.max(s, Math.min(target, limit));
+    for (let i = s + 1; i <= drag.end; i++) grid[n][i] = 0;
+    for (let i = s + 1; i <= target; i++) grid[n][i] = 2;
+    drag.end = target;
+    paintRow(n);
+  });
+  window.addEventListener('pointerup', () => { if (drag) { drag = null; save(); } });
+
+  // ===================== เสียง (Web Audio) =====================
+  let ac, master;
+  function audio() {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.ratio.value = 4;
+      master = ac.createGain(); master.gain.value = 0.7;
+      master.connect(comp); comp.connect(ac.destination);
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function freqOf(n) {
+    return $('tuning').value === 'thai'
+      ? BASE_FREQ * Math.pow(2, n / 7)
+      : BASE_FREQ * Math.pow(2, WEST_SEMIS[n] / 12);
+  }
+  // เสียงกระทบของกระบอกไม้ไผ่หนึ่งครั้ง (กระบอกเสียงหลัก + กระบอกคู่แปด)
+  function knock(f, t, vel) {
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vel, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.16);
+    g.connect(master);
+    [[f, 1], [f * 2, 0.45], [f * 3.02, 0.08]].forEach(([fr, amp]) => {
+      const o = ac.createOscillator(), og = ac.createGain();
+      o.type = 'sine'; o.frequency.value = fr;
+      og.gain.value = amp;
+      o.connect(og); og.connect(g);
+      o.start(t); o.stop(t + 0.18);
+    });
+  }
+  // เขย่าอังกะลุง = กระทบถี่ ๆ ตลอดความยาวโน้ต
+  function shake(n, t0, dur) {
+    const f = freqOf(n), rate = 1 / 15;
+    let t = t0, i = 0;
+    while (t < t0 + dur) {
+      const vel = (i === 0 ? 0.32 : 0.2) * (0.8 + Math.random() * 0.35);
+      knock(f, t, vel);
+      t += rate * (0.85 + Math.random() * 0.3); i++;
+    }
+  }
+  function chingSound(kind, t) {
+    const g = ac.createGain(); g.connect(master);
+    if (kind === 1) { // ฉิ่ง: เสียงโลหะก้องยาว
+      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+      [2637, 3520, 4186].forEach(fr => {
+        const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = fr;
+        o.connect(g); o.start(t); o.stop(t + 0.9);
+      });
+    } else { // ฉับ: เสียงสั้นแห้ง
+      g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+      const len = ac.sampleRate * 0.07, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = ac.createBufferSource(); src.buffer = buf;
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3500; bp.Q.value = 2;
+      src.connect(bp); bp.connect(g); src.start(t);
+    }
+  }
+  function flashKey(n) {
+    const k = labelsEl.querySelector(`.lab[data-note="${n}"] .key`);
+    if (!k) return;
+    k.classList.add('hit'); setTimeout(() => k.classList.remove('hit'), 160);
+  }
+  function previewNote(n, dur = 0.6) { audio(); shake(n, ac.currentTime + 0.01, dur); flashKey(n); }
+
+  // ===================== เล่น =====================
+  let playing = false, timer = null, nextStep = 0, nextTime = 0, startStep = 0;
+  const visQueue = [];
+  const stepDur = () => 60 / +$('tempo').value;
+
+  function scheduleStep(s, t) {
+    const sd = stepDur();
+    for (let n = 0; n < 7; n++) {
+      if (grid[n][s] !== 1 || muted[n]) continue;
+      let len = 1; while (s + len < steps() && grid[n][s + len] === 2) len++;
+      shake(n, t, len * sd - 0.03);
+    }
+    if ($('chingChk').checked) { const k = chingAt(s); if (k) chingSound(k, t); }
+    visQueue.push({ s, t });
+  }
+  function scheduler() {
+    while (nextTime < ac.currentTime + 0.12) {
+      scheduleStep(nextStep, nextTime);
+      nextTime += stepDur();
+      nextStep++;
+      if (nextStep >= steps()) {
+        if ($('loopChk').checked) nextStep = 0;
+        else { const endAt = nextTime; clearInterval(timer); timer = null; setTimeout(() => { if (playing && !timer) stop(); }, (endAt - ac.currentTime) * 1000 + 50); return; }
+      }
+    }
+  }
+  function play() {
+    audio();
+    playing = true;
+    nextStep = startStep % steps(); nextTime = ac.currentTime + 0.06;
+    visQueue.length = 0;
+    timer = setInterval(scheduler, 25); scheduler();
+    $('playBtn').textContent = '■ หยุด';
+    requestAnimationFrame(draw);
+  }
+  function stop() {
+    playing = false; clearInterval(timer); timer = null;
+    $('playBtn').textContent = '▶ เล่น';
+    if (playheadEl) playheadEl.style.display = 'none';
+    document.querySelectorAll('.cell.playing').forEach(c => c.classList.remove('playing'));
+    $('nowBox').innerHTML = '<span class="empty">กด ▶ เล่น</span>'; $('nextBox').innerHTML = '';
+    if (master) { master.gain.cancelScheduledValues(ac.currentTime); master.gain.setValueAtTime(0, ac.currentTime); master.gain.setValueAtTime(0.7, ac.currentTime + 0.05); }
+  }
+
+  let shownStep = -1;
+  function draw() {
+    if (!playing) return;
+    let cur = null;
+    while (visQueue.length && visQueue[0].t <= ac.currentTime) cur = visQueue.shift();
+    if (cur && cur.s !== shownStep) { shownStep = cur.s; showStep(cur.s); }
+    requestAnimationFrame(draw);
+  }
+  function activeNotesAt(s) {
+    const out = [];
+    for (let n = 0; n < 7; n++) if (grid[n][s]) out.push(n);
+    return out;
+  }
+  function nextNotesAfter(s) {
+    for (let i = s + 1; i < s + 1 + steps(); i++) {
+      const k = i % steps(), out = [];
+      for (let n = 0; n < 7; n++) if (grid[n][k] === 1) out.push(n);
+      if (out.length) return out;
+    }
+    return [];
+  }
+  const bubble = n => `<div class="bubble" style="background:${COLORS[n]}">${NOTES[n].th}</div>`;
+  function showStep(s) {
+    playheadEl.style.display = 'block';
+    playheadEl.style.left = `calc(var(--cell-w) * ${s})`;
+    document.querySelectorAll('.cell.playing').forEach(c => c.classList.remove('playing'));
+    const now = activeNotesAt(s);
+    now.forEach(n => { cellEls[n][s].classList.add('playing'); if (grid[n][s] === 1) flashKey(n); });
+    const nowKey = now.join(',');
+    const box = $('nowBox');
+    if (box.dataset.k !== nowKey || now.some(n => grid[n][s] === 1)) {
+      box.dataset.k = nowKey;
+      box.innerHTML = now.length ? now.map(bubble).join('') : '<span class="empty">พัก</span>';
+    }
+    $('nextBox').innerHTML = nextNotesAfter(s).map(bubble).join('');
+    // เลื่อนตารางตามหัวเล่น
+    const cw = cellEls[0][0].offsetWidth, x = s * cw;
+    if (x < scrollEl.scrollLeft + cw * 2 || x > scrollEl.scrollLeft + scrollEl.clientWidth - cw * 6) {
+      scrollEl.scrollTo({ left: Math.max(0, x - cw * 4), behavior: 'smooth' });
+    }
+  }
+
+  // ===================== โน้ตตัวเลข =====================
+  function parseNotation(text) {
+    const tokens = [];
+    text.split('\n').forEach(line => {
+      line = line.replace(/\([^)]*\)/g, ' ').replace(/\[[^\]]*\]/g, ' ').replace(/\/\//g, ' ');
+      const re = /([1-9])\*?|-/g; let m;
+      while ((m = re.exec(line))) {
+        if (m[0] === '-') tokens.push(-1);
+        else tokens.push((+m[1] - 1) % 7); // 8→ด 9→ร และพับเสียงสูง (*) ลงมา
+      }
+    });
+    return tokens;
+  }
+  function importNotation() {
+    const toks = parseNotation($('notation').value);
+    if (!toks.length) { msg('ไม่พบตัวโน้ต'); return; }
+    const hold = $('holdChk').checked;
+    bars = Math.max(1, Math.ceil(toks.length / STEPS_PER_BAR));
+    grid = makeGrid(steps());
+    let last = -1;
+    toks.forEach((t, s) => {
+      if (t >= 0) {
+        grid[t][s] = 1; last = t;
+      } else if (hold && last >= 0) {
+        grid[last][s] = 2;
+      }
+    });
+    stop(); startStep = 0; buildGrid(); save();
+    msg(`นำเข้าแล้ว ${toks.length} จังหวะ (${bars} ห้อง)`);
+  }
+  function exportNotation() {
+    const groups = []; let multi = 0;
+    for (let b = 0; b < bars; b++) {
+      let g = '';
+      for (let i = 0; i < STEPS_PER_BAR; i++) {
+        const s = b * STEPS_PER_BAR + i, hit = [];
+        for (let n = 0; n < 7; n++) if (grid[n][s] === 1) hit.push(n);
+        if (hit.length > 1) multi++;
+        g += hit.length ? hit[0] + 1 : '-';
+      }
+      groups.push(g);
+    }
+    const lines = [];
+    for (let i = 0; i < groups.length; i += 8) lines.push(groups.slice(i, i + 8).join(' '));
+    $('notation').value = lines.join('\n');
+    msg(multi ? `ส่งออกแล้ว (มี ${multi} จังหวะที่เล่นหลายเสียงพร้อมกัน ใส่ได้เฉพาะเสียงต่ำสุด)` : 'ส่งออกแล้ว');
+  }
+  function msg(t) { $('msg').textContent = t; }
+
+  // ===================== บันทึก =====================
+  function save() {
+    try { localStorage.setItem('angklungRoll', JSON.stringify({ bars, grid, muted, tempo: $('tempo').value, tuning: $('tuning').value })); } catch (e) {}
+  }
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem('angklungRoll'));
+      if (!d || !d.grid || d.grid.length !== 7) return false;
+      bars = d.bars; grid = d.grid;
+      (d.muted || []).forEach((v, i) => muted[i] = v);
+      if (d.tempo) { $('tempo').value = d.tempo; $('tempoVal').textContent = d.tempo; }
+      if (d.tuning) $('tuning').value = d.tuning;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // ===================== ปุ่มควบคุม =====================
+  $('playBtn').addEventListener('click', () => playing ? stop() : play());
+  $('rewindBtn').addEventListener('click', () => { const p = playing; stop(); startStep = 0; scrollEl.scrollLeft = 0; if (p) play(); });
+  $('tempo').addEventListener('input', e => { $('tempoVal').textContent = e.target.value; save(); });
+  $('tuning').addEventListener('change', save);
+  $('barPlus').addEventListener('click', () => resize(bars + 1));
+  $('barMinus').addEventListener('click', () => resize(bars - 1));
+  function resize(nb) {
+    if (nb < 1 || nb > 128) return;
+    const ns = nb * STEPS_PER_BAR;
+    grid = grid.map(row => {
+      const r = row.slice(0, ns); while (r.length < ns) r.push(0);
+      if (r[0] === 2) r[0] = 1;
+      return r;
+    });
+    bars = nb; startStep = 0; if (playing) stop(); buildGrid(); save();
+  }
+  $('clearBtn').addEventListener('click', () => {
+    const btn = $('clearBtn');
+    if (btn.dataset.confirm) {
+      grid = makeGrid(steps()); stop(); buildGrid(); save();
+      delete btn.dataset.confirm; btn.textContent = 'ล้างทั้งหมด';
+    } else {
+      btn.dataset.confirm = 1; btn.textContent = 'กดอีกครั้งเพื่อยืนยัน';
+      setTimeout(() => { delete btn.dataset.confirm; btn.textContent = 'ล้างทั้งหมด'; }, 2500);
+    }
+  });
+  Object.keys(SONGS).forEach(name => {
+    const o = document.createElement('option'); o.value = name; o.textContent = name;
+    $('songSel').appendChild(o);
+  });
+  $('songSel').addEventListener('change', e => {
+    if (!e.target.value) return;
+    $('notation').value = SONGS[e.target.value];
+    importNotation();
+    e.target.value = '';
+  });
+  $('importBtn').addEventListener('click', importNotation);
+  $('exportBtn').addEventListener('click', exportNotation);
+
+  document.addEventListener('keydown', e => {
+    if (e.target.matches('textarea, input, select')) return;
+    if (e.code === 'Space') { e.preventDefault(); playing ? stop() : play(); }
+    else if (/^[1-7]$/.test(e.key)) previewNote(+e.key - 1);
+  });
+
+  // ===================== เริ่มต้น =====================
+  if (!load()) { $('notation').value = SONGS['บันไดเสียง ด–ท']; importNotation(); msg(''); }
+  buildLabels(); buildGrid();
+  if (!$('notation').value) exportNotation(), msg('');
+})();
+</script>
+</body>
+</html>
