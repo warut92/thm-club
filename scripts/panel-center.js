@@ -38,7 +38,7 @@ sizeControl.appendChild(fontSizePanel);
 // 🔹 FONT LIST
 // =========================
 const fontList = [
-"Sarabun", "Kanit", "Prompt", "Loma", "Mali",
+"Sarabun", "Kanit", "Prompt", "Loma", "Lomaputta", "Mali",
 "Tlwg Typewriter", "Tlwg Typist", "Boon", "Garuda", "Umpush", "Sriracha",
 "Srisakdi", "IBM Plex Sans Thai Looped"
 ];
@@ -174,6 +174,61 @@ fontColorControl.appendChild(createColorButton(color, applyFontColor));
 });
 
 // =========================
+// 🔹 BACKGROUND PATTERNS (ลายพื้นหลัง: CSS อยู่ใน style.css, ตารางไม่มีลาย)
+// =========================
+const patternControl = document.createElement("div");
+patternControl.classList.add("pattern-control");
+
+const patternTitle = document.createElement("div");
+patternTitle.classList.add("section-title");
+patternTitle.textContent = "ลายพื้นหลัง";
+patternControl.appendChild(patternTitle);
+
+const bgPatterns = [
+["default", "ไม่มีลาย"],
+["dots", "จุด"],
+["grid", "ตาราง"],
+["stripes", "ลายทแยง"],
+["lines", "เส้นสมุด"],
+["checker", "หมากรุก"],
+["cross", "ตาข่าย"],
+["scales", "เกล็ด"],
+["zigzag", "ฟันปลา"],
+["polka", "จุดใหญ่"],
+["rings", "วงแหวน"]
+];
+
+// ช่องที่มีโน้ตได้พื้นทึบ (ลายไม่ทับโน้ต) ช่องว่าง/ช่อง "กลับต้น" ปล่อยให้เห็นลาย
+function markNoteCells() {
+document.querySelectorAll("td, th").forEach(el => {
+const text = el.textContent.trim();
+el.classList.toggle("note-cell", text !== "" && text !== "กลับต้น");
+});
+}
+
+function applyBgPattern(name) {
+markNoteCells();
+if (!name || name === "default") {
+delete document.documentElement.dataset.pattern;
+localStorage.removeItem("bgPattern");
+} else {
+document.documentElement.dataset.pattern = name;
+localStorage.setItem("bgPattern", name);
+}
+}
+
+bgPatterns.forEach(([name, label]) => {
+const btn = createColorButton("default", () => applyBgPattern(name));
+btn.title = label;
+if (name !== "default") {
+btn.textContent = "";
+btn.classList.remove("swatch-special");
+btn.classList.add("pat-" + name);
+}
+patternControl.appendChild(btn);
+});
+
+// =========================
 // 🔹 TABLE BORDER COLORS
 // =========================
 const borderControl = document.createElement("div");
@@ -250,6 +305,11 @@ if (savedBg) {
 document.body.style.backgroundColor = savedBg;
 }
 
+const savedPattern = localStorage.getItem("bgPattern");
+if (savedPattern) {
+applyBgPattern(savedPattern);
+}
+
 const savedFontColor = localStorage.getItem("fontColor");
 if (savedFontColor) {
 document.body.style.color = savedFontColor;
@@ -282,6 +342,7 @@ panel.appendChild(sizeControl);
 panel.appendChild(bgControl);
 panel.appendChild(fontColorControl);
 panel.appendChild(borderControl);
+panel.appendChild(patternControl);
 
 // =========================
 // 🔹 APPEND EVERYTHING
@@ -365,6 +426,15 @@ hFontSelect.style.fontFamily = `'${savedHFont}', sans-serif`;
 tableFontSelect.style.fontFamily = `'${savedTableFont}', sans-serif`;
 
 applyFonts();
+// === BOOKMARK: โหลด bookmark.js (ไอคอนบุ๊คมาร์กข้างชื่อเพลง / รายการในหน้า index) ===
+(function () {
+  var cur = document.currentScript;
+  if (!cur || window.__thmBookmarkLoaded) return;
+  var s = document.createElement('script');
+  s.src = new URL('bookmark.js', cur.src).href;
+  document.body.appendChild(s);
+})();
+
 // === PWA: โหลด script-pwa.js เพื่อให้ทุกหน้าใช้งานออฟไลน์ได้ ===
 (function () {
   var cur = document.currentScript;

@@ -5,6 +5,8 @@
 //            (หรือ data-instrument="so-duang")  สายใน ซอล 342.2 / สายนอก เรสูง 508.4
 //   ซออู้   : <script src="../scripts/thai-tuner.js" data-instrument="so-u"></script>
 //            สายใน โด 230.3 / สายนอก ซอล 342.2
+//   กรอกความถี่ ด / ซ / ร(สูง) เองได้ในแผง "⚙️ กรอกความถี่เอง"
+//   บันทึกใน localStorage key "thaiTunerFreq" (ใช้ร่วมกันทั้งซอด้วงและซออู้)
 // =====================================================
 (function () {
   const scriptEl = document.currentScript;
@@ -29,15 +31,15 @@
     'so-duang': {
       title: 'ตั้งเสียงซอด้วง',
       strings: [
-        { id: 'inner', label: 'สายใน (ซอล)', freq: 342.2 },
-        { id: 'outer', label: 'สายนอก (เรสูง)', freq: 508.4 }
+        { id: 'inner', label: 'สายใน (ซอล)', note: 'g' },
+        { id: 'outer', label: 'สายนอก (เรสูง)', note: 'dHigh' }
       ]
     },
     'so-u': {
       title: 'ตั้งเสียงซออู้',
       strings: [
-        { id: 'inner', label: 'สายใน (โด)', freq: 230.3 },
-        { id: 'outer', label: 'สายนอก (ซอล)', freq: 342.2 }
+        { id: 'inner', label: 'สายใน (โด)', note: 'c' },
+        { id: 'outer', label: 'สายนอก (ซอล)', note: 'g' }
       ]
     }
   };
@@ -45,13 +47,44 @@
   const INSTRUMENT = INSTRUMENTS[instKey] || INSTRUMENTS['so-duang'];
   const STRINGS = INSTRUMENT.strings;
 
-  // สร้างตารางเสียงทุกช่วงเสียง (ต่ำ / กลาง / สูง / สูงมาก)
-  const ALL_NOTES = [];
-  [-1, 0, 1, 2].forEach(oct => {
-    Object.keys(BASE_FREQ).forEach(k => {
-      ALL_NOTES.push({ key: k, octave: oct, freq: BASE_FREQ[k] * Math.pow(2, oct) });
+  // ---------- ความถี่ที่กรอกเอง (ด / ซ / ร สูง) ----------
+  const FREQ_KEY = 'thaiTunerFreq';
+  const CUSTOM_FIELDS = [
+    { id: 'c', label: 'ด (โด)', def: BASE_FREQ.c },
+    { id: 'g', label: 'ซ (ซอล)', def: BASE_FREQ.g },
+    { id: 'dHigh', label: 'ร สูง (เรสูง)', def: +(BASE_FREQ.d * 2).toFixed(1) }
+  ];
+  const DEFAULT_BASE = Object.assign({}, BASE_FREQ);
+  let custom = {};
+
+  function loadCustom() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(FREQ_KEY)) || {}; } catch (e) {}
+    custom = {};
+    CUSTOM_FIELDS.forEach(f => {
+      const v = parseFloat(saved[f.id]);
+      custom[f.id] = v > 0 ? v : f.def;
     });
-  });
+  }
+  function isCustomized() {
+    return CUSTOM_FIELDS.some(f => custom[f.id] !== f.def);
+  }
+  function stringFreq(s) { return custom[s.note]; }
+
+  // สร้างตารางเสียงทุกช่วงเสียง (ต่ำ / กลาง / สูง / สูงมาก)
+  // ด / ซ / ร ใช้ค่าที่กรอกเอง (ร กลาง = ร สูง ÷ 2) เสียงอื่นใช้ค่ามาตรฐาน
+  let ALL_NOTES = [];
+  function rebuildNotes() {
+    Object.assign(BASE_FREQ, DEFAULT_BASE, { c: custom.c, g: custom.g, d: custom.dHigh / 2 });
+    ALL_NOTES = [];
+    [-1, 0, 1, 2].forEach(oct => {
+      Object.keys(BASE_FREQ).forEach(k => {
+        ALL_NOTES.push({ key: k, octave: oct, freq: BASE_FREQ[k] * Math.pow(2, oct) });
+      });
+    });
+  }
+  loadCustom();
+  rebuildNotes();
 
   function octaveLabel(oct) {
     if (oct < 0) return 'ต่ำ';
@@ -68,28 +101,42 @@
 
   // ---------- CSS ----------
   const css = `
-  .tt-toggle{position:fixed;bottom:12px;left:12px;z-index:9999;font-size:28px;
-    background:yellow;border:2px solid blue;border-radius:8px;cursor:pointer;padding:2px 8px}
+  /* สีตามธีมจาก panel 🎨 (panel-center.js ตั้ง --panel-base / --panel-bg / --panel-border)
+     ตัวอักษรใช้สีเดียวกับหน้า (color: inherit) */
+  .tt-toggle{position:fixed;bottom:12px;left:12px;z-index:9999;width:48px;height:48px;padding:0;
+    display:flex;align-items:center;justify-content:center;font-size:26px;line-height:1;
+    background:var(--panel-bg,#fffde0);border:2px solid var(--panel-border,blue);border-radius:50%;cursor:pointer;
+    box-shadow:0 3px 10px rgba(0,0,0,.25)}
   .tt-panel{position:fixed;bottom:64px;left:12px;z-index:9999;width:300px;max-width:calc(100vw - 24px);
-    background:#fffde0;border:2px solid blue;border-radius:10px;padding:10px;font-size:16px;
-    box-shadow:0 4px 14px rgba(0,0,0,.25);font-family:inherit}
+    max-height:calc(100vh - 80px);overflow-y:auto;box-sizing:border-box;
+    background:var(--panel-bg,#fffde0);border:2px solid var(--panel-border,blue);border-radius:10px;padding:10px;font-size:16px;
+    box-shadow:0 4px 14px rgba(0,0,0,.25);font-family:inherit;color:inherit}
   .tt-panel[hidden]{display:none}
   .tt-panel h3{margin:0 0 6px;font-size:18px;text-align:center}
   .tt-row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
-  .tt-row button{flex:1;font-size:15px;padding:6px 4px;border:2px solid blue;border-radius:6px;
-    background:yellow;cursor:pointer;font-family:inherit}
-  .tt-row button.on{background:#7cfc00}
+  .tt-row button{flex:1;font-size:15px;padding:6px 4px;border:1px solid var(--panel-border,blue);border-radius:6px;
+    background:var(--panel-base,#fff);color:inherit;cursor:pointer;font-family:inherit}
+  .tt-row button:hover{background:color-mix(in srgb,var(--panel-base,#fff) 85%,var(--panel-border,blue))}
+  .tt-row button.on{background:color-mix(in srgb,#4caf50 45%,var(--panel-base,#fff));border-width:2px}
   .tt-notes button{flex:1 0 12%;padding:4px 0;font-size:16px}
-  .tt-display{text-align:center;background:#fff;border:1px solid #99a;border-radius:8px;padding:8px;margin:6px 0}
+  .tt-display{text-align:center;background:var(--panel-base,#fff);
+    border:1px solid color-mix(in srgb,var(--panel-border,#99a) 50%,transparent);border-radius:8px;padding:8px;margin:6px 0}
   .tt-note{font-size:34px;font-weight:bold;line-height:1.2}
-  .tt-freq{font-size:14px;color:#444}
+  .tt-freq{font-size:14px;opacity:.8}
   .tt-meter{position:relative;height:22px;background:linear-gradient(90deg,#f88 0%,#ffd27f 35%,#8f8 45%,#8f8 55%,#ffd27f 65%,#f88 100%);
     border-radius:11px;margin:8px 0 2px;border:1px solid #777}
   .tt-needle{position:absolute;top:-4px;width:4px;height:30px;background:#000;left:50%;margin-left:-2px;
-    border-radius:2px;transition:left .08s linear}
-  .tt-scale{display:flex;justify-content:space-between;font-size:11px;color:#555}
+    border-radius:2px;transition:left .08s linear;box-shadow:0 0 0 1px #fff}
+  .tt-scale{display:flex;justify-content:space-between;font-size:11px;opacity:.75}
   .tt-status{font-size:15px;font-weight:bold;margin-top:4px}
-  .tt-small{font-size:12px;color:#555;text-align:center}
+  .tt-small{font-size:12px;opacity:.75;text-align:center}
+  .tt-custom{margin-top:6px;border-top:1px dashed color-mix(in srgb,var(--panel-border,#99a) 50%,transparent);padding-top:4px}
+  .tt-custom summary{cursor:pointer;font-size:15px}
+  .tt-field{display:flex;align-items:center;gap:6px;margin:4px 0}
+  .tt-field label{flex:1}
+  .tt-field input{width:90px;font-size:16px;padding:2px 4px;font-family:inherit;color:inherit;
+    background:var(--panel-base,#fff);border:1px solid var(--panel-border,#99a);border-radius:4px}
+  .tt-msg{font-size:13px;text-align:center;min-height:1em}
   @media print{.tt-toggle,.tt-panel{display:none!important}}
   `;
   const style = document.createElement('style');
@@ -108,10 +155,7 @@
   panel.innerHTML = `
     <h3>${INSTRUMENT.title}</h3>
     <div class="tt-small">เลือกสายที่ต้องการตั้ง หรือ "อัตโนมัติ" เพื่อหาเสียงที่ใกล้ที่สุด</div>
-    <div class="tt-row tt-targets">
-      <button data-target="auto" class="on">อัตโนมัติ</button>
-      ${STRINGS.map(s => `<button data-target="${s.id}">${s.label}<br><small>${s.freq} Hz</small></button>`).join('')}
-    </div>
+    <div class="tt-row tt-targets"></div>
     <div class="tt-display">
       <div class="tt-note">–</div>
       <div class="tt-freq">กดปุ่ม 🎤 เพื่อเริ่มฟังเสียง</div>
@@ -123,12 +167,21 @@
       <button class="tt-mic">🎤 เริ่มฟังเสียง</button>
     </div>
     <div class="tt-small">เสียงอ้างอิง (กดเพื่อเปิด/ปิด)</div>
-    <div class="tt-row tt-refs">
-      ${STRINGS.map(s => `<button data-ref="${s.freq}">🔊 ${s.label}</button>`).join('')}
-    </div>
-    <div class="tt-row tt-notes">
-      ${Object.keys(BASE_FREQ).map(k => `<button data-ref="${BASE_FREQ[k]}" title="${NOTE_INFO[k].name} ${BASE_FREQ[k]} Hz">${NOTE_INFO[k].th}</button>`).join('')}
-    </div>
+    <div class="tt-row tt-refs"></div>
+    <div class="tt-row tt-notes"></div>
+    <details class="tt-custom">
+      <summary>⚙️ กรอกความถี่เอง <small class="tt-custom-flag"></small></summary>
+      ${CUSTOM_FIELDS.map(f => `<div class="tt-field">
+        <label for="tt-f-${f.id}">${f.label}</label>
+        <input type="number" id="tt-f-${f.id}" data-field="${f.id}" step="0.1" min="50" max="2000" inputmode="decimal"> Hz
+      </div>`).join('')}
+      <div class="tt-row">
+        <button class="tt-save">💾 บันทึก</button>
+        <button class="tt-reset">↺ ค่าเริ่มต้น</button>
+      </div>
+      <div class="tt-msg"></div>
+      <div class="tt-small">บันทึกไว้ในเครื่องนี้ ใช้ร่วมกันทั้งซอด้วงและซออู้</div>
+    </details>
   `;
   document.body.appendChild(toggle);
   document.body.appendChild(panel);
@@ -141,13 +194,29 @@
 
   toggle.addEventListener('click', () => { panel.hidden = !panel.hidden; });
 
-  // ---------- เลือกเป้าหมาย ----------
+  // ---------- แสดงปุ่มตามความถี่ปัจจุบัน ----------
   let target = 'auto';
-  panel.querySelectorAll('.tt-targets button').forEach(btn => {
-    btn.addEventListener('click', () => {
-      target = btn.dataset.target;
-      panel.querySelectorAll('.tt-targets button').forEach(b => b.classList.toggle('on', b === btn));
-    });
+  function renderButtons() {
+    const fmt = f => +f.toFixed(1);
+    panel.querySelector('.tt-targets').innerHTML =
+      `<button data-target="auto"${target === 'auto' ? ' class="on"' : ''}>อัตโนมัติ</button>` +
+      STRINGS.map(s => `<button data-target="${s.id}"${target === s.id ? ' class="on"' : ''}>${s.label}<br><small>${fmt(stringFreq(s))} Hz</small></button>`).join('');
+    panel.querySelector('.tt-refs').innerHTML =
+      STRINGS.map(s => `<button data-ref="${stringFreq(s)}">🔊 ${s.label}</button>`).join('');
+    panel.querySelector('.tt-notes').innerHTML =
+      Object.keys(BASE_FREQ).map(k => `<button data-ref="${BASE_FREQ[k]}" title="${NOTE_INFO[k].name} ${fmt(BASE_FREQ[k])} Hz">${NOTE_INFO[k].th}</button>`).join('');
+    panel.querySelector('.tt-custom-flag').textContent = isCustomized() ? '(ใช้ค่าที่กรอกเอง)' : '';
+  }
+  function fillInputs() {
+    panel.querySelectorAll('[data-field]').forEach(inp => { inp.value = custom[inp.dataset.field]; });
+  }
+
+  // ---------- เลือกเป้าหมาย ----------
+  panel.querySelector('.tt-targets').addEventListener('click', e => {
+    const btn = e.target.closest('[data-target]');
+    if (!btn) return;
+    target = btn.dataset.target;
+    panel.querySelectorAll('.tt-targets button').forEach(b => b.classList.toggle('on', b === btn));
   });
 
   // ---------- Audio ----------
@@ -186,9 +255,45 @@
     refBtn = btn;
     btn.classList.add('on');
   }
-  panel.querySelectorAll('[data-ref]').forEach(btn => {
-    btn.addEventListener('click', () => playRef(parseFloat(btn.dataset.ref), btn));
+  panel.addEventListener('click', e => {
+    const btn = e.target.closest('[data-ref]');
+    if (btn) playRef(parseFloat(btn.dataset.ref), btn);
   });
+
+  // ---------- บันทึก / คืนค่าความถี่ที่กรอกเอง ----------
+  const elMsg = panel.querySelector('.tt-msg');
+  function applyCustom(msg, color) {
+    stopRef();
+    rebuildNotes();
+    renderButtons();
+    fillInputs();
+    elMsg.textContent = msg;
+    elMsg.style.color = color;
+  }
+  panel.querySelector('.tt-save').addEventListener('click', () => {
+    const next = {};
+    for (const inp of panel.querySelectorAll('[data-field]')) {
+      const v = parseFloat(inp.value);
+      if (!(v >= 50 && v <= 2000)) {
+        elMsg.textContent = 'กรุณากรอกตัวเลข 50 – 2000 Hz';
+        elMsg.style.color = '#c00';
+        inp.focus();
+        return;
+      }
+      next[inp.dataset.field] = Math.round(v * 10) / 10;
+    }
+    localStorage.setItem(FREQ_KEY, JSON.stringify(next));
+    loadCustom();
+    applyCustom('✅ บันทึกแล้ว', 'green');
+  });
+  panel.querySelector('.tt-reset').addEventListener('click', () => {
+    localStorage.removeItem(FREQ_KEY);
+    loadCustom();
+    applyCustom('คืนค่าเริ่มต้นแล้ว', '');
+  });
+
+  renderButtons();
+  fillInputs();
 
   // ไมโครโฟน + ตรวจจับความถี่
   let stream = null, analyser = null, buf = null, rafId = null;
@@ -292,7 +397,7 @@
       label = noteText(n.key, n.octave);
     } else {
       const s = STRINGS.find(x => x.id === target);
-      refFreq = s.freq;
+      refFreq = stringFreq(s);
       label = s.label;
     }
     const cDiff = cents(smoothFreq, refFreq);

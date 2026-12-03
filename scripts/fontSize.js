@@ -37,7 +37,7 @@ decreaseBtn.addEventListener("click", () => {
 
 	 
 // === FONT LIST ===
-const fontList = ["Sarabun", "Kanit", "Prompt", "Loma", "Mali",
+const fontList = ["Sarabun", "Kanit", "Prompt", "Loma", "Lomaputta", "Mali",
 "Tlwg Typewriter", "Tlwg Typist", "Boon", "Garuda", "Umpush", "Sriracha",
 "Srisakdi", "IBM Plex Sans Thai Looped"];
 

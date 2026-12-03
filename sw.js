@@ -10,7 +10,7 @@
  *
  * ถ้าแก้ไฟล์นี้ ให้เปลี่ยน VERSION ด้วย
  */
-const VERSION = 'v3';
+const VERSION = 'v4';
 const PRECACHE = 'thm-pages-' + VERSION;
 const RUNTIME = 'thm-runtime-' + VERSION;
 const META_KEY = '__thm_meta__';
@@ -22,6 +22,8 @@ const START = [
   './style.css',
   './manifest.json',
   './script-pwa.js',
+  './scripts/panel-center.js',
+  './scripts/bookmark.js',
   './img/icon.png',
   './img/icon-192.png',
   './img/icon-512.png',

@@ -13,6 +13,10 @@
 
 @import url(https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai+Looped:wght@500&display=swap);
 
+/* Lomaputta (โลมาบุตร) — ไม่มีใน thai-web-fonts จึงโหลด TTF จาก GitHub ผ่าน jsDelivr */
+@font-face { font-family: "Lomaputta"; src: url("https://cdn.jsdelivr.net/gh/anoochit/suriyan@fdb1cb6bc5d1881583711493f54fcb480f0782ac/extension-pack4ubuntu/fonts/ttf/thaifont-abc/Lomaputta.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Lomaputta"; src: url("https://cdn.jsdelivr.net/gh/anoochit/suriyan@fdb1cb6bc5d1881583711493f54fcb480f0782ac/extension-pack4ubuntu/fonts/ttf/thaifont-abc/Lomaputta-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+
 /* สี panel: panel-center.js ตั้ง --panel-base ตามสีพื้นหลัง และ --panel-border ตามสีห้องโน้ต */
 :root {
   --panel-base: #ffffff;
@@ -227,6 +231,7 @@ body {
 .font-panel .font-select-control,
 .font-panel .size-control,
 .font-panel .bg-control,
+.font-panel .pattern-control,
 .font-panel .font-color-control,
 .font-panel .border-control {
   display: flex;
@@ -397,7 +402,8 @@ table.active {
   background-color: #e0e0e0;
   background-color: var(--panel-bg);
   border: 2px solid var(--panel-border);
-  /* border-radius:50%; */
+  border-radius:50%;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
   z-index:9999;
 }
 
@@ -534,4 +540,100 @@ table.active {
 #status {
   font-size: 10px;
   color: brown;
+}
+/* 🔖 บุ๊คมาร์ก (scripts/bookmark.js) */
+.bm-btn {
+  border: none;
+  background: none;
+  padding: 0 4px;
+  margin-left: 4px;
+  font-size: 0.8em;
+  cursor: pointer;
+  opacity: 0.35;
+  vertical-align: middle;
+}
+.bm-btn:hover, .bm-btn.bm-on { opacity: 1; }
+.bm-item { margin: 2px 0; }
+.bm-del {
+  border: none;
+  background: none;
+  color: #c00;
+  cursor: pointer;
+  font-size: 0.8em;
+}
+
+/* ==========================
+   🖼️ ลายพื้นหลัง (panel-center.js → html[data-pattern="..."])
+   ลายวาดด้วยสีตัวอักษรแบบจาง ๆ (--pi) จึงเห็นได้ทั้งพื้นสว่างและพื้นเข้ม
+   ช่องที่มีโน้ต (td.note-cell) มีพื้นทึบ ลายจึงไม่ทับโน้ต / ช่องว่างในตารางเห็นลายด้วย
+   ========================== */
+html[data-pattern] body,
+.font-panel .swatch[class*="pat-"] {
+  --pi: color-mix(in srgb, currentColor 13%, transparent);
+}
+html[data-pattern] .note-cell {
+  background-color: var(--panel-base);
+}
+html[data-pattern] td.note-cell:hover {
+  background-color: greenyellow;
+}
+.font-panel .swatch[class*="pat-"] {
+  background-color: var(--panel-base);
+  border-radius: 8px;
+}
+
+/* 1 จุด */
+html[data-pattern="dots"] body, .pat-dots {
+  background-image: radial-gradient(var(--pi) 1.5px, transparent 2px);
+  background-size: 16px 16px;
+}
+/* 2 ตาราง */
+html[data-pattern="grid"] body, .pat-grid {
+  background-image: linear-gradient(var(--pi) 1px, transparent 1px),
+                    linear-gradient(90deg, var(--pi) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+/* 3 ลายทแยง */
+html[data-pattern="stripes"] body, .pat-stripes {
+  background-image: repeating-linear-gradient(45deg, var(--pi) 0 2px, transparent 2px 12px);
+}
+/* 4 เส้นสมุด */
+html[data-pattern="lines"] body, .pat-lines {
+  background-image: repeating-linear-gradient(0deg, var(--pi) 0 1px, transparent 1px 26px);
+}
+/* 5 ตารางหมากรุก */
+html[data-pattern="checker"] body, .pat-checker {
+  background-image: conic-gradient(var(--pi) 25%, transparent 0 50%, var(--pi) 0 75%, transparent 0);
+  background-size: 28px 28px;
+}
+/* 6 ตาข่ายทแยง */
+html[data-pattern="cross"] body, .pat-cross {
+  background-image: repeating-linear-gradient(45deg, var(--pi) 0 1px, transparent 1px 14px),
+                    repeating-linear-gradient(-45deg, var(--pi) 0 1px, transparent 1px 14px);
+}
+/* 7 เกล็ด/คลื่น */
+html[data-pattern="scales"] body, .pat-scales {
+  background-image: radial-gradient(circle at 50% 0, transparent 8px, var(--pi) 9px, var(--pi) 10px, transparent 11px);
+  background-size: 20px 12px;
+}
+/* 8 ฟันปลา */
+html[data-pattern="zigzag"] body, .pat-zigzag {
+  background-image: linear-gradient(135deg, var(--pi) 25%, transparent 25%),
+                    linear-gradient(225deg, var(--pi) 25%, transparent 25%),
+                    linear-gradient(315deg, var(--pi) 25%, transparent 25%),
+                    linear-gradient(45deg, var(--pi) 25%, transparent 25%);
+  background-position: -10px 0, -10px 0, 0 0, 0 0;
+  background-size: 20px 20px;
+}
+/* 9 จุดใหญ่สลับ */
+html[data-pattern="polka"] body, .pat-polka {
+  background-image: radial-gradient(var(--pi) 4px, transparent 5px),
+                    radial-gradient(var(--pi) 4px, transparent 5px);
+  background-position: 0 0, 14px 14px;
+  background-size: 28px 28px;
+}
+/* 10 วงแหวน */
+html[data-pattern="rings"] body, .pat-rings {
+  background-image: radial-gradient(circle, transparent 4px, var(--pi) 4.5px, var(--pi) 6px, transparent 6.5px);
+  background-size: 24px 24px;
 }
