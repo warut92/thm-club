@@ -1,0 +1,42 @@
+{
+  "name": "thai-note-player",
+  "displayName": "Thai Note Player (เล่นโน้ตดนตรีไทย)",
+  "description": "เลือกโน้ตดนตรีไทยแบบตัวเลข (thm.js) ในไฟล์ แล้วคลิกขวาเพื่อเล่นเสียง",
+  "version": "0.1.0",
+  "publisher": "thm-club",
+  "license": "MIT",
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      { "command": "thaiNotePlayer.playSelection", "title": "▶ เล่นโน้ตที่เลือก", "category": "Thai Note" },
+      { "command": "thaiNotePlayer.playSelectionLoop", "title": "🔁 เล่นโน้ตที่เลือกแบบวนซ้ำ", "category": "Thai Note" },
+      { "command": "thaiNotePlayer.stop", "title": "⏹ หยุดเล่นโน้ต", "category": "Thai Note" },
+      { "command": "thaiNotePlayer.togglePlay", "title": "เล่น/หยุด โน้ตที่เลือก", "category": "Thai Note" }
+    ],
+    "menus": {
+      "editor/context": [
+        { "command": "thaiNotePlayer.playSelection", "when": "editorHasSelection", "group": "0_thaiNote@1" },
+        { "command": "thaiNotePlayer.playSelectionLoop", "when": "editorHasSelection", "group": "0_thaiNote@2" },
+        { "command": "thaiNotePlayer.stop", "group": "0_thaiNote@3" }
+      ]
+    },
+    "keybindings": [
+      { "command": "thaiNotePlayer.togglePlay", "key": "ctrl+alt+p", "mac": "cmd+alt+p", "when": "editorTextFocus" }
+    ],
+    "configuration": {
+      "title": "Thai Note Player",
+      "properties": {
+        "thaiNotePlayer.tempo": { "type": "number", "default": 60, "minimum": 10, "maximum": 240, "description": "ความเร็ว: จำนวนห้อง (กลุ่มโน้ต 4 ตัว) ต่อนาที" },
+        "thaiNotePlayer.sound": { "type": "string", "enum": ["pluck", "sustain", "sine"], "enumDescriptions": ["เสียงดีด/ตี (ขิม จะเข้ ระนาด)", "เสียงยาว (ซอ ขลุ่ย)", "เสียงคลื่นไซน์"], "default": "pluck", "description": "ลักษณะเสียง" },
+        "thaiNotePlayer.tuning": { "type": "string", "enum": ["thai", "western"], "enumDescriptions": ["ระบบเสียงไทย 7 เสียงเท่า", "ระบบเสียงสากล (major scale)"], "default": "thai", "description": "ระบบเสียง" },
+        "thaiNotePlayer.baseFrequency": { "type": "number", "default": 230.3, "description": "ความถี่ของ ด (1) ช่วงกลาง หน่วย Hz (ค่าเดียวกับ thai-tuner.js)" },
+        "thaiNotePlayer.octaveShift": { "type": "integer", "default": 1, "minimum": -2, "maximum": 3, "description": "เลื่อนช่วงเสียงทั้งหมดขึ้น/ลงกี่ทบ" },
+        "thaiNotePlayer.volume": { "type": "number", "default": 0.5, "minimum": 0, "maximum": 1, "description": "ความดัง" },
+        "thaiNotePlayer.followPlayback": { "type": "boolean", "default": true, "description": "เลื่อนหน้าจอตามโน้ตที่กำลังเล่น" }
+      }
+    }
+  }
+}

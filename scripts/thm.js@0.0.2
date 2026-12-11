@@ -159,6 +159,35 @@ if (HTMLTableOutput !== "<tr><td></td></tr>\n") {
   document.getElementById('thm').innerHTML =
     "<table style=&#34width:100%&#34>\n" + HTMLTableOutput + "</table>";
   }
+
+//เลขบอกบรรทัด: นับเฉพาะบรรทัดโน้ต เริ่มนับใหม่ทุกตาราง (เพลง) และทุกหัวข้อท่อน
+// เปิดใช้เฉพาะหน้าที่ต้องการ: <script src="../scripts/thm.js@0.0.2" data-line-numbers="on"></script>
+// ตัวเลขแสดงผ่าน CSS (::before) จึงไม่ปนกับข้อความโน้ต (innerText / textContent)
+// ตัวเลขวางลอยไว้ที่ขอบซ้ายนอกตาราง ไม่เพิ่มคอลัมน์ ตารางจึงมีระยะและเส้นเหมือนเดิม
+(function addLineNumbers(scriptEl) {
+  if (!scriptEl || scriptEl.dataset.lineNumbers !== "on") return;
+
+  const style = document.createElement("style");
+  style.textContent =
+    "#thm td[data-line]{position:relative}" +
+    "#thm td[data-line]::before{content:attr(data-line);position:absolute;right:100%;top:50%;" +
+    "transform:translateY(-50%);margin-right:.35em;font-size:.55em;opacity:.55;white-space:nowrap;" +
+    "pointer-events:none;user-select:none}";
+  document.head.appendChild(style);
+
+  document.querySelectorAll("#thm table").forEach(table => {
+    let n = 0;
+    table.querySelectorAll("tr").forEach(tr => {
+      const cells = tr.cells.length;
+      const text = tr.textContent;
+      if (cells === 1 && tr.querySelector("small")) {
+        n = 0; // หัวข้อท่อน เริ่มนับใหม่
+      } else if (cells > 1 && !text.includes("กลับต้น") && text.trim() !== "") {
+        tr.cells[0].dataset.line = ++n;
+      }
+    });
+  });
+})(document.currentScript);
 //ตัวสร้างเครื่องหมายสะบัด
 // ดึงข้อมูล class "sabat" ทั้งหมด
 const sabats = document.querySelectorAll(".sabat");
