@@ -47,6 +47,12 @@
   /* ===== stage ===== */
   .stage { position: relative; flex: 1; min-height: 0; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  /* อังกะลุง 3 มิติ มุมบนขวา */
+  #angk3d {
+    position: absolute; top: 6px; right: 6px; width: clamp(100px, 13vw, 190px); aspect-ratio: 1 / 1.35;
+    pointer-events: none; z-index: 2;
+  }
+  #angk3d canvas { position: static; width: 100%; height: 100%; }
   .count {
     position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%);
     font-size: 6rem; font-weight: 700; color: #fff; opacity: .0; pointer-events: none;
@@ -55,6 +61,7 @@
 
   /* ===== keyboard ===== */
   .keys {
+    touch-action: none; user-select: none; -webkit-user-select: none;
     display: grid; grid-template-columns: repeat(var(--cols, 7), 1fr); height: clamp(110px, 20vh, 180px);
     border-top: 3px solid var(--accent); box-shadow: 0 -6px 18px rgba(52,211,153,.25);
     background: #fff;
@@ -118,6 +125,10 @@
     border-radius: 8px; padding: 7px 8px; font: inherit; text-align: center;
   }
   .sheet .help { color: var(--muted); font-size: .88rem; line-height: 1.6; margin: 6px 0 10px; }
+  .sheet .tracks { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 8px; color: var(--muted); font-size: .9rem; }
+  .sheet .tracks #edTracks { display: contents; }
+  .sheet .trk { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); }
+  .sheet .trk button { padding: 2px 8px; }
   .sheet .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
   .sheet label { color: var(--muted); font-size: .9rem; margin-right: auto; }
 
@@ -133,6 +144,7 @@
 <div class="stage" id="stage">
   <canvas id="cv"></canvas>
   <div class="count" id="count"></div>
+  <div id="angk3d"></div>
   <div class="top">
     <a href="./index.html"><button>← กลับ</button></a>
     <select id="songSel" title="เลือกเพลง"></select>
@@ -160,14 +172,20 @@
     <span class="lbl">จังหวะ</span>
     <button id="bpmMinus">−</button><span class="val" id="bpmVal">120</span><button id="bpmPlus">+</button>
   </div>
+  <div class="grp" title="เสียงก้อง (reverb) เหมือนเล่นในห้องโถง">
+    <span class="lbl">เสียงก้อง</span>
+    <button id="revMinus">−</button><span class="val" id="revVal">30%</span><button id="revPlus">+</button>
+  </div>
+  <button id="gameBtn" title="โหมดเกม: กดคีย์ให้ตรงจังหวะที่โน้ตตกถึงคีย์ เพื่อเก็บคะแนน (กดค้างแล้วลากนิ้วข้ามคีย์ได้)"><span>🎮 โหมดเกม</span><span class="dot"></span></button>
   <button id="namesBtn" class="on"><span>ชื่อเสียง</span><span class="dot"></span></button>
   <button id="colorBtn" class="on"><span>สีตามเสียง</span><span class="dot"></span></button>
-  <button id="chingBtn" class="on"><span>ฉิ่ง</span><span class="dot"></span></button>
+  <button id="chingBtn" class="on" title="เปิด/ปิด ฉิ่ง ฉาบเล็ก กรับ โหม่ง กลองยาว"><span>เครื่องจังหวะ</span><span class="dot"></span></button>
   <button id="zoomBtn"><span>ซูม</span><span class="dot"></span></button>
-  <button id="splashBtn" class="on"><span>น้ำกระเด็น</span><span class="dot"></span></button>
+  <select id="fxSel" title="เอฟเฟกต์ตอนโน้ตตกถึงคีย์"></select>
   <button id="orderBtn" title="สลับลำดับเสียงซ้าย–ขวา">⇄ <span id="orderLbl">ด → ท</span></button>
   <button id="fiveBtn" title="ระบบ ๕ เสียง: ด ร ม ซ ล (ไม่ใช้ ฟ ท)"><span>๕ เสียง</span><span class="dot"></span></button>
   <span id="hiddenInfo" style="color:#f87171;font-size:.85rem"></span>
+  <button id="sampleBtn" class="on" title="เปิด: เสียงอังกะลุงที่อัดจริง · ปิด: เสียงสังเคราะห์"><span>เสียงจริง</span><span class="dot"></span></button>
   <select id="tuning" title="ระบบเสียง">
     <option value="thai">เสียงไทย</option>
     <option value="west">เสียงสากล (B♭)</option>
@@ -186,12 +204,19 @@
       </label>
     </div>
     <textarea id="edText" spellcheck="false" placeholder="---- -555 6535 -6-1* ..."></textarea>
+    <div class="tracks">
+      <span class="lbl">แนวเสียงในแต่ละชุด:</span>
+      <span id="edTracks"></span>
+      <button id="edAddTrack" type="button">+ เพิ่มบรรทัด</button>
+    </div>
     <div class="help">
       ใช้ตัวเลขแบบเดียวกับโน้ตในเว็บนี้: <b>1=ด 2=ร 3=ม 4=ฟ 5=ซ 6=ล 7=ท</b> · ขีด <b>-</b> = เว้น/ลากเสียง · ๔ ตัวต่อ ๑ ห้อง<br>
-      ชื่อในวงเล็บ เช่น <b>(ท่อน ๑)</b> และ <b>//</b> จะถูกข้าม · เสียงสูง <b>8 9 1* 2*</b> และเสียงต่ำ <b>5. 6.</b> จะเล่นเป็นเสียงสูง/ต่ำจริง แต่แสดงอยู่ในช่องเสียงปกติ
+      ชื่อในวงเล็บ เช่น <b>(ท่อน ๑)</b> และ <b>//</b> จะถูกข้าม · เสียงสูง <b>8 9 1* 2*</b> และเสียงต่ำ <b>5. 6.</b> จะเล่นเป็นเสียงสูง/ต่ำจริง แต่แสดงอยู่ในช่องเสียงปกติ<br>
+      มีหลายแนว (เช่น ทำนอง + อังกะลุงแนวที่ ๒ + ฉิ่ง): เลือกด้านบนว่า<b>บรรทัดที่ ๑, ๒, …</b> ของแต่ละชุดเป็นเครื่องอะไร แล้ว<b>เว้นบรรทัดว่าง</b>คั่นระหว่างชุด · ฉิ่ง: <b>1 = ฉิ่ง 2 = ฉับ</b> · ฉาบเล็ก: <b>1 = แช่ 2 = หวับ</b> · กรับ: <b>1</b> · โหม่ง: <b>1</b> · กลองยาว: <b>1 = เพลิ่ง 2 = ป๊ะ</b> · กลองแขก: <b>1 = ติง 2 = ทั่ม 3 = โจ๊ะ 4 = จ๊ะ</b>
     </div>
     <div class="row">
       <label><input type="checkbox" id="edHold" checked> ลากเสียงยาวตามขีด (-) จนถึงโน้ตถัดไป</label>
+      <button id="edDel" hidden title="ลบเพลงที่บันทึกไว้ในเครื่องนี้ (ถ้าเป็นเพลงที่มากับเกม จะกลับเป็นโน้ตเดิม)">ลบ / คืนค่าเดิม</button>
       <button id="edCancel">ยกเลิก</button>
       <button id="edOk" style="background:var(--accent);color:#062b1d;border-color:var(--accent);font-weight:700">ใช้โน้ตนี้</button>
     </div>
@@ -210,30 +235,211 @@
   const LEAD = 2.2; // วินาทีก่อนโน้ตแรกตกถึงคีย์
 
   const SONGS = [
-    { title: 'บันไดเสียง ด–ท', bpm: 110, text: `-1-2 -3-4 -5-6 -7-- -7-6 -5-4 -3-2 -1--` },
-    { title: 'ล่องแม่ปิง', bpm: 130, text: `---- -555 6535 -6-1* ---- 5651* 5651* 3*2*5*3*
+    { title: 'ไล่เสียง 7 เสียง', bpm: 110, tracks: ['melody', 'ching', 'chap', 'krap', 'mong', 'klongyao'], text: `---1 ---2 ---3 ---4 ---5 ---6 ---7 ---1*
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---2 -1-2 -1-2 -1-1 ---2 -1-2 -1-2 -1-1
+
+---1* ---7 ---6 ---5 ---4 ---3 ---2 ---1
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---2 -1-2 -1-2 -1-1 ---2 -1-2 -1-2 -1-1` },
+    { title: 'ไล่เสียง 5 เสียง', bpm: 110, tracks: ['melody', 'ching', 'chap', 'krap', 'mong', 'klongyao'], text: `---1 ---2 ---3 ---5 ---6 ---3 ---2 ---1
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---2 -1-2 -1-2 -1-1 ---2 -1-2 -1-2 -1-1
+
+---2 ---3 ---5 ---6 ---3 ---2 ---5 ---1
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---2 -1-2 -1-2 -1-1 ---2 -1-2 -1-2 -1-1` },
+    { title: 'หนูมาลี', bpm: 110, tracks: ['melody', 'ching', 'chap', 'krap', 'mong'], text: `---3 -2-1 -2-3 -3-3 ---2 -2-2 ---3 -5-5
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+
+---3 -2-1 -2-3 -3-3 ---2 -2-3 -2-1 ----
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1` },
+    { title: 'ล่องแม่ปิง', bpm: 130, tracks: ['melody', 'ching', 'chap', 'krap', 'mong', 'khaek'], text: `---- -555 6535 -6-1* ---- 5651* 5651* 3*2*5*3*
+---1 ---2 ---1 ---2 ---1 ---2 ---1 ---2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---- ---1 ---- ---1 ---- ---1 ---- ---1
+---- ---1 ---- ---1 ---- ---1 ---- ---1
+-1-3 -1-1 --12 -1-2 -1-3 -1-1 --12 -1-2
+
 ---- 5123 2353 21-2 ---- 5123 2353 21-2
--356 -1*-2* -3*5*2* 3*2*1*6 -123 -5-6 561*6 -555` },
-    { title: 'ฟ้อนเงี้ยว', bpm: 140, text: `---- ---3 ---- -5-6 ---- -2-3 ---- -5-6
+---1 ---2 ---1 ---2 ---1 ---2 ---1 ---2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---- ---1 ---- ---1 ---- ---1 ---- ---1
+---- ---1 ---- ---1 ---- ---1 ---- ---1
+-1-3 -1-1 --12 -1-2 -1-3 -1-1 --12 -1-2
+
+-356 -1*-2* -3*5*2* 3*2*1*6 -123 -5-6 561*6 -555
+---1 ---2 ---1 ---2 ---1 ---2 ---1 ---2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---- ---1 ---- ---1 ---- ---1 ---- ---1
+---- ---1 ---- ---1 ---- ---1 ---- ---1
+-1-3 -1-1 --12 -1-2 -1-3 -1-1 -21- 21-2` },
+    { title: 'ฟ้อนเงี้ยว', bpm: 140, tracks: ['melody', 'ching', 'chap', 'krap', 'mong', 'khaek'], text: `---- ---3 ---- -5-6 ---- -2-3 ---- -5-6
+---1 ---2 ---1 ---2 ---1 ---2 ---1 ---2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---- ---1 ---- ---1 ---- ---1 ---- ---1
+---- ---1 ---- ---1 ---- ---1 ---- ---1
+-1-3 -1-1 --12 -1-2 -1-3 -1-1 --12 -1-2
+
 ---- ---3 ---- -5-6 -8-6 -5-1 ---2 -3-5
+---1 ---2 ---1 ---2 ---1 ---2 ---1 ---2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---- ---1 ---- ---1 ---- ---1 ---- ---1
+---- ---1 ---- ---1 ---- ---1 ---- ---1
+-1-3 -1-1 --12 -1-2 -1-3 -1-1 --12 -1-2
+
 ---- ---3 ---- -5-6 -8-6 -5-1 ---2 ---3
----- -321 ---- -6-1 -666 -3-2 -1-6 -5-6` },
-    { title: 'เพลงช้าง (พม่าเขว)', bpm: 140, text: `---- ---5 ---5 ---5 ---- -5-3 --23 -5-1
+---1 ---2 ---1 ---2 ---1 ---2 ---1 ---2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---- ---1 ---- ---1 ---- ---1 ---- ---1
+---- ---1 ---- ---1 ---- ---1 ---- ---1
+-1-3 -1-1 --12 -1-2 -1-3 -1-1 --12 -1-2
+
+---- -321 ---- -6-1 -666 -3-2 -1-6 -5-6
+---1 ---2 ---1 ---2 ---1 ---2 ---1 ---2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---- ---1 ---- ---1 ---- ---1 ---- ---1
+---- ---1 ---- ---1 ---- ---1 ---- ---1
+-1-3 -1-1 --12 -1-2 -1-3 -1-1 -21- 21-2` },
+    { title: 'เพลงช้าง (พม่าเขว)', bpm: 200, tracks: ['melody', 'ching', 'chap', 'krap', 'mong', 'klongyao'], text: `---- ---5 ---5 ---5 ---- -5-3 --23 -5-1
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---- ---- ---- ---- -1-1 ---- ---- ----
+
 ---- ---5 ---5 ---5 ---- -5-3 --23 -5-1
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+-1-1 ---- ---- ---- -1-1 ---- ---- ----
+
 ---- -5-3 --23 -1-2 -1*-6 -1*-1* --56 -1*--
--1*-6 -1*-1* --56 -1*-- -5-6 -5-3 ---2 ---1` },
-    { title: 'เต้ยโขง', bpm: 140, text: `---- ---6 ---5 -3-6 ---5 -8-6 ---5 -3-6
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+-1-1 ---- ---- -1-1 ---2 -1-2 -1-2 -1-3
+
+-1*-6 -1*-1* --56 -1*-- -5-6 -5-3 ---2 ---1
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---2 -1-2 -1-2 -1-3 ---- ---1 -1-- -1-2` },
+    { title: 'เต้ยโขง', bpm: 200, tracks: ['melody', 'ching', 'chap', 'krap', 'mong', 'klongyao'], text: `---- ---6 ---5 -3-6 ---5 -8-6 ---5 -3-6
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---2 -1-2 -1-2 -1-1 ---2 -1-2 -1-2 -1-1
+
 ---- ---6 ---5 -3-6 ---5 -8-6 ---5 -3-6
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---2 -1-2 -1-2 -1-1 ---2 -1-2 -1-2 -1-1
+
 ---- -5-3 ---2 -1-3 ---2 -5-3 ---2 -1-6
----1 -2-3 -2-1 -5-6 ---1 -2-3 -2-1 -5-6` },
-    { title: 'ค้างคาวกินกล้วย', bpm: 130, text: `-6-5 55-3* --5*3* --2*3* --5*3* --2*3* 5*3*2*1* -2*-3*
--6-5 55-3* --5*3* --2*3* --5*3* --2*3* 5*3*2*1* -2*-1*` },
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---2 -1-2 -1-2 -1-1 ---2 -1-2 -1-2 -1-1
+
+---1 -2-3 -2-1 -5-6 ---1 -2-3 -2-1 -5-6
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---2 -1-2 -1-2 -1-1 ---2 -1-2 -1-2 -1-1` },
+    { title: 'ค้างคาวกินกล้วย', bpm: 200, tracks: ['melody', 'ching', 'chap', 'krap', 'mong', 'khaek', 'khaek2'], text: `-6-5 55-3* --5*3* --2*3* --5*3* --2*3* 5*3*2*1* -2*-3*
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+--34 12-1 --34 12-1 --34 12-1 -1-2 12-1
+
+-6-5 55-3* --5*3* --2*3* --5*3* --2*3* 5*3*2*1* -2*-1*
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+--34 12-1 --34 12-1 --34 12-1 -1-2 1341
+
+---- -2*-2* --3*2* 1*2*-- 3*2*1*2* 3*2*1*7 6567 671*2*
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+--34 12-1 --34 12-1 --34 12-1 -1-2 1341
+---- -2-1 -1-2 12-1 -3-1 -2-1 -1-2 12-1
+
+---- -2*-2* --3*2* 1*2*-- 3*2*1*2* 3*1*2*3* 5*3*2*1* -7-6
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+--34 12-1 --34 12-1 --34 12-1 -1-2 1341
+---- -2-1 -1-2 12-1 -3-1 -2-1 -1-2 12-1
+
+---- -6-6 --1*6 53-5 -3-6 53-5 6535 61*-6
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+--34 12-1 --34 12-1 --34 12-1 -1-2 1341
+---- -2-1 -1-2 12-1 -3-1 -2-1 -1-2 12-1
+
+---- -6-6 --1*6 53-5 -3-6 53-5 -3*-2* 5*3*3*3*
+-1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2 -1-2
+---2 -1-2 -1-2 -1-2 ---2 -1-2 -1-2 -1-2
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+---1 ---1 ---1 ---1 ---1 ---1 ---1 ---1
+--34 12-1 --34 12-1 --34 12-1 -1-2 1341
+---- -2-1 -1-2 12-1 -3-1 -2-1 -1-2 12-1` },
   ];
+
+  // แนวเสียง: เพลงที่มี tracks จะเขียนโน้ตเป็นชุด ๆ (เว้นบรรทัดว่างระหว่างชุด) บรรทัดที่ ๑, ๒, ... ของแต่ละชุดเป็นของแนวตามลำดับใน tracks
+  // เพิ่มเครื่องดนตรีใหม่ (เช่น กลอง) ได้ที่นี่: ใส่ชื่อ และไฟล์เสียงของตัวเลขแต่ละตัว (วางไว้ใน audio/ชื่อเครื่อง/ เช่น audio/กลอง/)
+  const INSTR = {
+    melody: { label: 'อังกะลุง (ทำนอง)', melodic: true },
+    melody2: { label: 'อังกะลุง แนวที่ ๒', melodic: true },
+    ching:  { label: 'ฉิ่ง (1 = ฉิ่ง, 2 = ฉับ)', sounds: { 1: 'ฉิ่ง/ฉิ่ง.wav', 2: 'ฉิ่ง/ฉับ.wav' }, gain: 0.6, toggle: 'ching' },
+    chap:   { label: 'ฉาบเล็ก (1 = แช่, 2 = หวับ)', sounds: { 1: 'ฉาบเล็ก/ฉาบเล็ก แช่.wav', 2: 'ฉาบเล็ก/ฉาบเล็ก หวับ.wav' }, gain: 0.6, toggle: 'ching' },
+    krap:   { label: 'กรับ (1 = กรับ)', sounds: { 1: 'กรับ/กรับ.wav' }, gain: 0.45, toggle: 'ching' },
+    mong:   { label: 'โหม่ง (1 = โหม่ง)', sounds: { 1: 'โหม่ง/โหม่ง.wav' }, gain: 0.4, toggle: 'ching' },
+    klongyao: { label: 'กลองยาว (1 = เพลิ่ง, 2 = ป๊ะ)', sounds: { 1: 'กลองยาว/กลองยาว เพลิ่ง.wav', 2: 'กลองยาว/กลองยาว ป๊ะ.wav' }, gain: 0.6, toggle: 'ching' },
+    khaek:  { label: 'กลองแขก (1 = ติง, 2 = ทั่ม, 3 = โจ๊ะ, 4 = จ๊ะ)', sounds: { 1: 'กลองแขก/กลองแขก ติง.wav', 2: 'กลองแขก/กลองแขก ทั่ม.wav', 3: 'กลองแขก/กลองแขก โจ๊ะ.wav', 4: 'กลองแขก/กลองแขก จ๊ะ.wav' }, gain: 0.6, toggle: 'ching' },
+    khaek2: { label: 'กลองแขก แนวที่ ๒ (1 = ติง, 2 = ทั่ม, 3 = โจ๊ะ, 4 = จ๊ะ)', sounds: { 1: 'กลองแขก/กลองแขก ติง.wav', 2: 'กลองแขก/กลองแขก ทั่ม.wav', 3: 'กลองแขก/กลองแขก โจ๊ะ.wav', 4: 'กลองแขก/กลองแขก จ๊ะ.wav' }, gain: 0.6, toggle: 'ching' },
+  };
+
+  const BUILTIN = SONGS.slice(); // เพลงที่มากับเกม (ไว้คืนค่าเดิม)
 
   const $ = id => document.getElementById(id);
   const st = {
-    song: null, steps: 0, notes: [],     // notes: {n, s, len}
-    bpm: 120, speed: 1, loop: true, names: true, color: true, ching: true, zoom: false, reversed: false, five: false, splash: true, gen: 0,
+    song: null, steps: 0, notes: [], hits: [], // notes: {n, s, len} · hits (เครื่องตี): {inst, d, s}
+    bpm: 120, speed: 1, loop: true, sample: true, names: true, color: true, ching: true, zoom: false, reversed: false, five: false, fx: 'water', reverb: 30, gen: 0,
     muted: new Array(7).fill(false),
     playing: false, songPos: -LEAD,        // ตำแหน่งในเพลง (วินาที ที่ความเร็ว 100%)
     anchorAc: 0, anchorPos: 0, schedPos: 0,
@@ -249,34 +455,64 @@
   const isHidden = n => st.five && RED.has(n);
 
   // ===================== แปลงโน้ตตัวเลข =====================
-  function parse(text, hold) {
-    const toks = [];
-    text.split('\n').forEach(line => {
-      line = line.replace(/\([^)]*\)/g, ' ').replace(/\[[^\]]*\]/g, ' ').replace(/\/\//g, ' ');
-      // ตัวเลขตามด้วย * = เสียงสูง, ตามด้วย . = เสียงต่ำ, 8 = ดํ, 9 = รํ
-      const re = /([1-9])(\*+|\.+)?|-/g; let m;
-      while ((m = re.exec(line))) {
-        if (m[0] === '-') { toks.push(null); continue; }
-        const d = +m[1] - 1, mark = m[2] || '';
-        const oct = Math.floor(d / 7) + (mark[0] === '*' ? mark.length : -mark.length);
-        toks.push({ n: d % 7, oct });
-      }
+  const cleanLine = line => line.replace(/\([^)]*\)/g, ' ').replace(/\[[^\]]*\]/g, ' ').replace(/\/\//g, ' ');
+  // แยกบรรทัดของแต่ละแนวเสียง: { melody: [บรรทัด...], ching: [...] }
+  function splitTracks(text, tracks) {
+    const out = {};
+    tracks.forEach(k => out[k] = []);
+    if (tracks.length <= 1) { out[tracks[0]] = text.split('\n'); return out; }
+    const steps = l => (cleanLine(l).match(/[1-9](\*+|\.+)?|-/g) || []).length;
+    text.split(/\n[ \t]*\n/).forEach(block => {
+      // นับเฉพาะบรรทัดที่มีโน้ต (บรรทัดชื่อท่อนอย่าง "(ท่อน ๑)" ไม่นับ)
+      const ls = block.split('\n').filter(l => /[1-9-]/.test(cleanLine(l)));
+      if (!ls.length) return;
+      const got = {}; tracks.forEach(k => got[k] = []);
+      ls.forEach((l, i) => got[tracks[i % tracks.length]].push(l));
+      // ชุดที่บรรทัดไม่ครบทุกแนว หรือบางบรรทัดสั้นกว่า: เติมขีดพักให้ยาวเท่ากัน แนวอื่นในชุดถัดไปจะได้ไม่เลื่อน
+      const len = k => got[k].reduce((a, l) => a + steps(l), 0);
+      const n = Math.ceil(Math.max(...tracks.map(len)) / 4) * 4;
+      tracks.forEach(k => out[k].push(...got[k], '-'.repeat(n - len(k))));
     });
-    const notes = []; let last = null;
-    toks.forEach((t, s) => {
-      if (t) { last = { n: t.n, oct: t.oct, s, len: 1 }; notes.push(last); } // แสดงในช่องเสียงปกติ แต่เล่นตามช่วงเสียงจริง
-      else if (hold && last) last.len++;
+    return out;
+  }
+  function parse(text, hold, tracks) {
+    tracks = tracks && tracks.length ? tracks : ['melody'];
+    const lines = splitTracks(text, tracks);
+    const tokens = arr => {
+      const toks = [];
+      arr.forEach(line => {
+        // ตัวเลขตามด้วย * = เสียงสูง, ตามด้วย . = เสียงต่ำ, 8 = ดํ, 9 = รํ
+        const re = /([1-9])(\*+|\.+)?|-/g; let m; line = cleanLine(line);
+        while ((m = re.exec(line))) toks.push(m[0] === '-' ? null : { d: +m[1], mark: m[2] || '' });
+      });
+      return toks;
+    };
+    const notes = [], hits = []; let maxLen = 0;
+    Object.keys(lines).forEach(k => {
+      const toks = tokens(lines[k]); maxLen = Math.max(maxLen, toks.length);
+      if (INSTR[k] && INSTR[k].melodic) {
+        let last = null, first = null;
+        toks.forEach((t, s) => {
+          if (t) {
+            const d = t.d - 1, oct = Math.floor(d / 7) + (t.mark[0] === '*' ? t.mark.length : -t.mark.length);
+            last = { n: d % 7, oct, s, len: 1 }; notes.push(last); if (!first) first = last; // แสดงในช่องเสียงปกติ แต่เล่นตามช่วงเสียงจริง
+          } else if (hold && last) last.len++;
+        });
+        if (last) last.wrapTo = first.s; // โน้ตสุดท้ายของแนว: ตอนเล่นวนให้ยาวไปจนถึงโน้ตแรกของแนวเดียวกันในรอบใหม่
+      } else toks.forEach((t, s) => { if (t) hits.push({ inst: k, d: t.d, s }); }); // เครื่องตี: ตัวเลข = เสียงที่ตี
     });
-    return { notes, steps: Math.ceil(toks.length / 4) * 4 };
+    return { notes, hits, steps: Math.ceil(maxLen / 4) * 4 };
   }
   function loadSong(song, hold = true) {
     stop();
-    const p = parse(song.text, hold);
-    st.song = song; st.notes = p.notes; st.steps = p.steps;
+    const p = parse(song.text, hold, song.tracks);
+    st.song = song; st.notes = p.notes; st.hits = p.hits; st.steps = p.steps; st.hold = hold;
+    st.tails = p.notes.filter(nt => nt.wrapTo !== undefined); // โน้ตสุดท้ายของแต่ละแนวอังกะลุง
     if (song.bpm) st.bpm = song.bpm;
     setSpeed((song.speed || 100) / 100); // ความเร็วที่ระบุไว้ในเพลง (%)
     $('bpmVal').textContent = st.bpm;
     $('tEnd').textContent = fmt(songLen() / st.speed);
+    preloadSamples();
     if (keyEls.length) applyLayout(); else draw();
   }
 
@@ -287,10 +523,6 @@
     k.className = 'key' + (RED.has(i) ? ' red' : '');
     k.style.setProperty('--c', COLORS[i]);
     k.innerHTML = `<span class="nm">${nm}</span><span class="num">${i + 1}</span><button class="mute" title="ปิดเสียงคอมพิวเตอร์ ให้นักเรียนเขย่าเอง">เสียง</button>`;
-    k.addEventListener('pointerdown', e => {
-      if (e.target.closest('.mute')) return;
-      tapKey(i);
-    });
     k.querySelector('.mute').addEventListener('click', e => {
       e.stopPropagation();
       st.muted[i] = !st.muted[i];
@@ -311,20 +543,58 @@
     });
     $('orderLbl').textContent = st.reversed ? 'ท → ด' : 'ด → ท';
     $('fiveBtn').classList.toggle('on', st.five);
+    $('fxSel').value = st.fx;
     const hid = st.notes.filter(nt => isHidden(nt.n)).length;
     $('hiddenInfo').textContent = hid ? `(ซ่อน ฟ/ท ${hid} ตัว)` : '';
-    try { localStorage.setItem('angklungFallLayout', JSON.stringify({ reversed: st.reversed, five: st.five })); } catch (e) {}
+    try { localStorage.setItem('angklungFallLayout', JSON.stringify({ reversed: st.reversed, five: st.five, fx: st.fx, reverb: st.reverb })); } catch (e) {}
     draw();
   }
-  function tapKey(i) {
-    audio(); shake(i, ac.currentTime + 0.01, 0.5, master);
-    splash(i, 0.8); if (!st.playing) draw();
+  // กดคีย์ + ลากนิ้ว/เมาส์ข้ามคีย์ (คีย์ที่ลากผ่านจะดังและนับเป็นการกดด้วย)
+  const keyAt = (x, y) => { const el = document.elementFromPoint(x, y), k = el && el.closest('.key'); return k ? keyEls.indexOf(k) : -1; };
+  const fingers = new Map(); // pointerId → คีย์ที่นิ้วนั้นอยู่
+  $('keys').addEventListener('pointerdown', e => {
+    if (e.target.closest('.mute')) return;
+    const i = keyAt(e.clientX, e.clientY); if (i < 0) return;
+    e.preventDefault(); fingers.set(e.pointerId, i); tapKey(i, false);
+  });
+  $('keys').addEventListener('pointermove', e => {
+    if (!fingers.has(e.pointerId)) return;
+    const i = keyAt(e.clientX, e.clientY);
+    if (i >= 0 && i !== fingers.get(e.pointerId)) { fingers.set(e.pointerId, i); tapKey(i, true); }
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => $('keys').addEventListener(ev, e => {
+    if (ev !== 'pointerleave' || e.pointerType === 'mouse') fingers.delete(e.pointerId);
+  }));
+  function tapKey(i, slide) {
+    audio();
+    const hit = gameJudge(i, slide); // โหมดเกม: ตัดสินว่าตรงจังหวะไหม (คืนโน้ตที่กดโดน)
+    if (hit) shake(i, ac.currentTime + 0.005, Math.max(0.3, hit.dur), master, hit.oct);
+    else shake(i, ac.currentTime + 0.01, st.game && st.playing ? 0.3 : 0.5, master);
+    if (!st.game || !st.playing) splash(i, 0.8);
+    if (!st.playing) draw();
     keyEls[i].classList.add('down');
     setTimeout(() => { if (!litNow.has(i)) keyEls[i].classList.remove('down'); }, 220);
   }
 
   // ===================== เสียงอังกะลุง =====================
-  let ac, master, bus;
+  let ac, master, bus, revWet;
+  function makeIR(sec) {
+    const sr = ac.sampleRate, n = Math.floor(sr * sec), b = ac.createBuffer(2, n, sr);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c); let lp = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / sr, k = 0.25 + 0.6 * (t / sec); // ยิ่งท้าย ยิ่งทุ้ม (เสียงแหลมจางเร็วกว่า)
+        lp += k * ((Math.random() * 2 - 1) - lp);
+        d[i] = lp * Math.pow(1 - i / n, 3) * (t < 0.012 ? t / 0.012 : 1);
+      }
+    }
+    return b;
+  }
+  function setReverb(v) {
+    st.reverb = Math.max(0, Math.min(100, v));
+    $('revVal').textContent = st.reverb + '%';
+    if (revWet) revWet.gain.setTargetAtTime(st.reverb / 100 * 1.4, ac.currentTime, 0.05);
+  }
   function audio() {
     if (!ac) {
       ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -332,6 +602,11 @@
       comp.threshold.value = -14; comp.ratio.value = 4;
       master = ac.createGain(); master.gain.value = 0.7;
       master.connect(comp); comp.connect(ac.destination);
+      // เสียงก้อง: ส่งเสียงทั้งหมดผ่านห้องจำลอง (เสียงสะท้อนที่ค่อย ๆ จางใน ~2.4 วินาที) แล้วผสมกลับ
+      const rev = ac.createConvolver(); rev.buffer = makeIR(2.4);
+      const revHP = ac.createBiquadFilter(); revHP.type = 'highpass'; revHP.frequency.value = 180;
+      revWet = ac.createGain(); setReverb(st.reverb);
+      master.connect(revHP); revHP.connect(rev); rev.connect(revWet); revWet.connect(comp);
     }
     if (ac.state === 'suspended') ac.resume();
     return ac;
@@ -360,26 +635,284 @@
       o.connect(og); og.connect(g); o.start(t); o.stop(t + 0.18);
     });
   }
+  // ----- เสียงอังกะลุงจริง: ไฟล์ใน audio/ (ทำจากเสียงซอลที่อัดไว้ ปรับระดับเสียงให้ครบทุกโน้ต) -----
+  // แต่ละโน้ตมี ๒ ไฟล์ (อัดคนละครั้ง) เล่นสลับกันให้เสียงไม่ซ้ำ ถ้าโหลดไฟล์ไม่ได้ (เช่น เปิดจากไฟล์ในเครื่อง) จะใช้เสียงสังเคราะห์แทน
+  // audio/ แยกโฟลเดอร์ตามเครื่องดนตรี: อังกะลุง/ (thai/, western/, notes.json, ต้นฉบับ/) ฉิ่ง/ ฉาบเล็ก/ กรับ/ โหม่ง/
+  const SAMPLE_DIR = 'audio/', ANGKLUNG_DIR = 'อังกะลุง/', SAMPLE_GAIN = 1.6;
+  let sampleMap = null, sampleMapP = null, rr = 0;
+  const sampleBufs = new Map();
+  const loadSampleMap = () => sampleMapP || (sampleMapP = fetch(SAMPLE_DIR + encodeURI(ANGKLUNG_DIR) + 'notes.json')
+    .then(r => r.ok ? r.json() : null)
+    .then(m => { // ชื่อไฟล์ใน notes.json นับจากโฟลเดอร์อังกะลุง
+      if (m) Object.values(m).forEach(list => list.forEach(e => { e.files = e.files.map(f => ANGKLUNG_DIR + f); }));
+      return (sampleMap = m);
+    }).catch(() => null));
+  let decoder = null; // ถอดรหัสไฟล์ได้ตั้งแต่เปิดหน้า ไม่ต้องรอให้ผู้ใช้กดก่อน
+  function decodeFile(f) {
+    if (sampleBufs.has(f)) return;
+    sampleBufs.set(f, null); // กำลังโหลด / โหลดไม่ได้ = ใช้เสียงสังเคราะห์
+    try { decoder = decoder || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, 48000); } catch (e) { return; }
+    fetch(SAMPLE_DIR + encodeURI(f)).then(r => r.ok ? r.arrayBuffer() : null)
+      .then(ab => ab && new Promise((ok, no) => decoder.decodeAudioData(ab, ok, no)))
+      .then(b => { if (b) sampleBufs.set(f, b); }).catch(() => {});
+  }
+  // โน้ตในไฟล์ที่ใกล้ความถี่ f ที่สุด (ระบบเสียงตามที่เลือกอยู่)
+  function nearestSample(f) {
+    const list = sampleMap && sampleMap[$('tuning').value === 'thai' ? 'thai' : 'western'];
+    if (!list) return null;
+    let best = null, bd = Infinity;
+    list.forEach(e => { const d = Math.abs(Math.log(f / e.hz)); if (d < bd) { bd = d; best = e; } });
+    return best;
+  }
+  // โหลดเฉพาะไฟล์ที่เพลงนี้ใช้ + เสียงพื้นฐาน ๗ เสียง (สำหรับกดคีย์)
+  function preloadSamples() {
+    if (!st.sample) return;
+    Object.values(INSTR).forEach(I => I.sounds && Object.values(I.sounds).forEach(decodeFile)); // เสียงเครื่องตี
+    loadSampleMap().then(() => {
+      if (!sampleMap) return;
+      const want = new Set();
+      const add = (n, oct) => { const e = nearestSample(freqOf(n, oct)); if (e) e.files.forEach(x => want.add(x)); };
+      for (let n = 0; n < 7; n++) add(n, 0);
+      st.notes.forEach(nt => add(nt.n, nt.oct || 0));
+      want.forEach(decodeFile);
+    });
+  }
+  // เล่นเสียงเขย่าจากไฟล์ ยาว dur วินาที (ถ้ายาวกว่าไฟล์ จะต่อไฟล์สลับกันแบบค่อย ๆ เฟด)
+  function playSample(f, t0, dur, out, vel) {
+    const e = nearestSample(f);
+    const bufs = e ? e.files.map(x => sampleBufs.get(x)).filter(Boolean) : [];
+    if (!bufs.length) return false;
+    const rate = f / e.hz, end = t0 + Math.max(dur, 0.12), XF = 0.08;
+    const g = ac.createGain(); g.connect(out);
+    g.gain.setValueAtTime(vel * SAMPLE_GAIN, t0);
+    g.gain.setValueAtTime(vel * SAMPLE_GAIN, end);
+    g.gain.setTargetAtTime(0, end, 0.05);
+    let t = t0, k = rr++, first = true;
+    while (t < end) {
+      const b = bufs[k++ % bufs.length], off = first ? 0 : 0.25;
+      const segEnd = t + (b.duration - off - 0.12) / rate;
+      const src = ac.createBufferSource(), sg = ac.createGain();
+      src.buffer = b; src.playbackRate.value = rate;
+      src.connect(sg); sg.connect(g);
+      if (!first) { sg.gain.setValueAtTime(0, t); sg.gain.linearRampToValueAtTime(1, t + XF); }
+      if (segEnd < end) { sg.gain.setValueAtTime(1, segEnd - XF); sg.gain.linearRampToValueAtTime(0, segEnd); }
+      src.start(t, off); src.stop(Math.min(segEnd, end + 0.4));
+      first = false; t = segEnd - XF;
+    }
+    return true;
+  }
   function shake(n, t0, dur, out, oct = 0) {
-    const f = freqOf(n, oct); let t = t0, i = 0;
+    const f = freqOf(n, oct);
+    // ให้อังกะลุง 3 มิติสั่นตอนเสียงดังจริง (โน้ตที่ตั้งเวลาไว้ล่วงหน้า รอให้ถึงเวลาก่อน)
+    setTimeout(() => window.angk3d && window.angk3d.hit(dur, COLORS[n]), Math.max(0, (t0 - ac.currentTime) * 1000));
+    if (st.sample && playSample(f, t0, dur, out, 0.85 + Math.random() * 0.15)) return;
+    let t = t0, i = 0;
     while (t < t0 + dur) {
       knock(f, t, (i === 0 ? 0.32 : 0.2) * (0.8 + Math.random() * 0.35), out);
       t += (1 / 15) * (0.85 + Math.random() * 0.3); i++;
     }
   }
-  function chingSound(kind, t, out) {
-    const g = ac.createGain(); g.connect(out);
-    if (kind === 1) {
-      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
-      [2637, 3520, 4186].forEach(fr => { const o = ac.createOscillator(); o.frequency.value = fr; o.connect(g); o.start(t); o.stop(t + 0.9); });
-    } else {
-      g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
-      const len = ac.sampleRate * 0.07 | 0, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      const src = ac.createBufferSource(); src.buffer = buf;
-      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3500; bp.Q.value = 2;
-      src.connect(bp); bp.connect(g); src.start(t);
+  // เครื่องตี: เล่นไฟล์เสียงของตัวเลข d ถ้าไม่มีไฟล์ ใช้เสียงสังเคราะห์ (ตอนนี้มีเฉพาะฉิ่ง)
+  function playHit(inst, d, t, out) {
+    const I = INSTR[inst]; if (!I) return;
+    const b = st.sample && I.sounds && I.sounds[d] && sampleBufs.get(I.sounds[d]);
+    if (b) {
+      const src = ac.createBufferSource(), g = ac.createGain();
+      src.buffer = b; g.gain.value = I.gain || 1;
+      src.connect(g); g.connect(out); src.start(t);
+    } else if (I.synth && I.synth[d]) { // ไม่มีไฟล์ / ปิด "เสียงจริง" → เสียงสังเคราะห์
+      const g = ac.createGain(); g.gain.value = I.gain || 1; g.connect(out);
+      I.synth[d](t, g);
     }
+  }
+
+  // ----- เสียงสังเคราะห์เครื่องตี (ค่าความถี่และความยาวเสียง วัดจากไฟล์เสียงจริงแต่ละไฟล์) -----
+  let noiseBuf = null;
+  function noiseSrc() {
+    if (!noiseBuf) {
+      const len = ac.sampleRate; noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const s = ac.createBufferSource(); s.buffer = noiseBuf; return s;
+  }
+  const envelope = (g, t, amp, attack, decay) => {
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(amp, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  };
+  // เสียงโทน: ความถี่ f (เลื่อนลงไป f2 ภายใน glide วินาที) ดัง amp แล้วจางหายใน decay วินาที
+  function synTone(t, out, f, amp, decay, { f2, glide = 0.05, type = 'sine', attack = 0.002 } = {}) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + glide);
+    envelope(g, t, amp, attack, decay);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + decay + 0.02);
+  }
+  // เสียงซ่า (สัญญาณรบกวน) ผ่านตัวกรอง: ใช้ทำเสียงตบ เสียงไม้ เสียงซ่าของโลหะ
+  function synNoise(t, out, amp, decay, { type = 'bandpass', f = 1000, q = 1, attack = 0.001 } = {}) {
+    const s = noiseSrc(), fl = ac.createBiquadFilter(), g = ac.createGain();
+    fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    envelope(g, t, amp, attack, decay);
+    s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + decay + 0.02);
+  }
+  // เสียงโลหะ (ฉาบ ฉิ่ง): คลื่นสี่เหลี่ยมหลายความถี่ที่ไม่ลงตัวกัน ผ่านตัวกรองเสียงแหลม
+  function synMetal(t, out, amp, decay, mul = 1, hp = 4000) {
+    const fl = ac.createBiquadFilter(), g = ac.createGain();
+    fl.type = 'highpass'; fl.frequency.value = hp;
+    envelope(g, t, amp, 0.002, decay);
+    fl.connect(g); g.connect(out);
+    [205.3, 304.4, 369.6, 522.7, 540, 800].forEach(f => {
+      const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = f * mul;
+      o.connect(fl); o.start(t); o.stop(t + decay + 0.02);
+    });
+  }
+  const SYNTH = {
+    ching: { // ฉิ่ง ~3.9 kHz ก้องราว 1 วินาที · ฉับ ซ่าแหลมสั้น ๆ
+      1: (t, o) => { [[3872, 0.12], [4196, 0.08], [10044, 0.03]].forEach(([f, a]) => synTone(t, o, f, a, 1.1)); synMetal(t, o, 0.04, 0.15, 2, 6000); },
+      2: (t, o) => { synNoise(t, o, 0.5, 0.045, { f: 7500, q: 1 }); synMetal(t, o, 0.08, 0.04, 2, 3500); },
+    },
+    chap: { // ฉาบเล็ก ~6 kHz · แช่ ปล่อยให้ก้อง · หวับ ตีแล้วประกบทันที
+      1: (t, o) => { synMetal(t, o, 0.22, 0.5, 1.3); synNoise(t, o, 0.12, 0.45, { type: 'highpass', f: 5000 }); },
+      2: (t, o) => { synMetal(t, o, 0.22, 0.12, 1.3); synNoise(t, o, 0.2, 0.11, { type: 'highpass', f: 4500 }); },
+    },
+    krap: { // กรับ: ไม้กระทบกัน ~3 kHz สั้นมาก
+      1: (t, o) => { synNoise(t, o, 0.9, 0.045, { f: 3000, q: 4 }); synTone(t, o, 3100, 0.15, 0.03); },
+    },
+    mong: { // โหม่ง: เสียงพื้นฐาน 261 Hz + เสียงประกอบ ก้องราว ๒ วินาที มีเสียงตีบนปุ่มนุ่ม ๆ
+      1: (t, o) => {
+        [[261, 0.3], [263.5, 0.15], [522, 0.1], [404, 0.06], [630, 0.04]].forEach(([f, a]) => synTone(t, o, f, a, 1.9, { attack: 0.012 }));
+        synNoise(t, o, 0.2, 0.05, { type: 'lowpass', f: 400 });
+      },
+    },
+    klongyao: { // กลองยาว · เพลิ่ง ~120 Hz เสียงทุ้มก้อง · ป๊ะ เสียงตบสั้น ๆ
+      1: (t, o) => { synTone(t, o, 150, 0.9, 0.6, { f2: 118, glide: 0.08 }); synNoise(t, o, 0.25, 0.05, { type: 'lowpass', f: 900 }); },
+      2: (t, o) => { synNoise(t, o, 0.8, 0.07, { f: 700, q: 0.8 }); synTone(t, o, 160, 0.5, 0.1, { f2: 120, glide: 0.05 }); },
+    },
+    khaek: { // กลองแขก · ติง เสียงใสก้องหน้าเล็ก · ทั่ม เสียงทุ้มหน้าใหญ่ · โจ๊ะ ตีปิดหน้าเล็ก · จ๊ะ ตบปิดหน้าใหญ่
+      1: (t, o) => { synTone(t, o, 420, 0.5, 0.35, { f2: 400, glide: 0.04 }); synTone(t, o, 840, 0.15, 0.2); synNoise(t, o, 0.2, 0.03, { f: 2500, q: 1 }); },
+      2: (t, o) => { synTone(t, o, 130, 0.9, 0.45, { f2: 95, glide: 0.1 }); synNoise(t, o, 0.2, 0.04, { type: 'lowpass', f: 600 }); },
+      3: (t, o) => { synNoise(t, o, 0.7, 0.05, { f: 1800, q: 1.5 }); synTone(t, o, 380, 0.3, 0.06); },
+      4: (t, o) => { synNoise(t, o, 0.8, 0.06, { f: 900, q: 0.9 }); synTone(t, o, 200, 0.35, 0.07, { f2: 150, glide: 0.04 }); },
+    },
+  };
+  SYNTH.khaek2 = SYNTH.khaek;
+  Object.keys(SYNTH).forEach(k => { if (INSTR[k]) INSTR[k].synth = SYNTH[k]; });
+
+  // ===================== โหมดเกม =====================
+  // กดคีย์ตอนโน้ตตกถึงคีย์: ห่างจากจังหวะจริงไม่เกิน 0.06 / 0.12 / 0.2 วินาที = PERFECT / GREAT / GOOD
+  // กดตอนไม่มีโน้ต = หักคะแนนเล็กน้อย (ลากนิ้วผ่านคีย์ไม่หัก) · ปล่อยโน้ตผ่านไป = คอมโบหลุด ไม่หักคะแนน
+  const JUDGE = [
+    { win: 0.06, name: 'PERFECT!', pts: 100, col: '#fde047', key: 'perfect' },
+    { win: 0.12, name: 'GREAT!', pts: 70, col: '#4ade80', key: 'great' },
+    { win: 0.2, name: 'GOOD', pts: 40, col: '#38bdf8', key: 'good' },
+  ];
+  const WRONG_PTS = 10;
+  const game = { score: 0, combo: 0, best: 0, perfect: 0, great: 0, good: 0, miss: 0, wrong: 0, pass: 0, checked: -1e9, pops: [], ended: false };
+  function resetGame() {
+    Object.assign(game, { score: 0, combo: 0, best: 0, perfect: 0, great: 0, good: 0, miss: 0, wrong: 0, pass: 0, pops: [], ended: false });
+    game.checked = (st.playing ? posNow() : st.songPos) - 0.2 * st.speed;
+    st.notes.forEach(nt => { nt.judgedAt = undefined; });
+  }
+  // เวลาของโน้ตแบบนับต่อเนื่องข้ามรอบ (รอบที่ k) — ใช้จำว่าโน้ตตัวไหนในรอบไหนตัดสินไปแล้ว
+  const absOf = (nt, k) => nt.s * stepSec() + k * songLen();
+  function gamePop(n, text, col, size = 1) {
+    if (!geo) return;
+    const idx = geo.order.indexOf(n); if (idx < 0) return;
+    game.pops.push({ x: (idx + 0.5) * geo.lane, text, col, size, t0: performance.now() });
+  }
+  function gameJudge(i, slide) {
+    if (!st.game || !st.playing) return null;
+    const nowAbs = posNow() + game.pass * songLen();
+    let best = null, bd = 1e9, babs = 0;
+    st.notes.forEach(nt => {
+      if (nt.n !== i || isHidden(nt.n)) return;
+      (st.loop ? [-1, 0, 1] : [0]).forEach(k => {
+        const abs = absOf(nt, game.pass + k);
+        if (nt.judgedAt === abs) return;
+        const d = Math.abs(abs - nowAbs) / st.speed; // วินาทีจริง
+        if (d < bd) { bd = d; best = nt; babs = abs; }
+      });
+    });
+    const j = JUDGE.find(j => bd <= j.win);
+    if (j) {
+      best.judgedAt = babs;
+      game.combo++; game.best = Math.max(game.best, game.combo); game[j.key]++;
+      game.score += j.pts + Math.min(game.combo, 50) * 2; // โบนัสคอมโบ สูงสุด +100
+      gamePop(i, j.name, j.col, j === JUDGE[0] ? 1.15 : 1);
+      splash(i, j === JUDGE[0] ? 1.2 : 0.9);
+      return { oct: best.oct || 0, dur: (noteLen(best) * stepSec()) / st.speed - 0.03 };
+    }
+    if (!slide) {
+      game.score -= WRONG_PTS; game.wrong++; game.combo = 0;
+      gamePop(i, '−' + WRONG_PTS, '#f87171', 0.85);
+    }
+    return null;
+  }
+  // โน้ตที่เลยแนวคีย์ไปแล้วเกิน 0.2 วินาทีโดยไม่มีใครกด = หลุด
+  function gameMissCheck() {
+    if (!st.game || !st.playing) return;
+    const lim = posNow() + game.pass * songLen() - 0.2 * st.speed;
+    st.notes.forEach(nt => {
+      if (isHidden(nt.n)) return;
+      (st.loop ? [-1, 0] : [0]).forEach(k => {
+        const abs = absOf(nt, game.pass + k);
+        if (abs > game.checked && abs <= lim && nt.judgedAt !== abs) {
+          nt.judgedAt = abs; game.miss++; game.combo = 0; gamePop(nt.n, 'MISS', '#9ca3af', 0.8);
+        }
+      });
+    });
+    game.checked = Math.max(game.checked, lim);
+  }
+  function drawGame() {
+    if (!st.game) return;
+    const now = performance.now();
+    ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    // คำตัดสินลอยขึ้นจากคีย์
+    for (let i = game.pops.length - 1; i >= 0; i--) {
+      const p = game.pops[i], a = (now - p.t0) / 700;
+      if (a >= 1) { game.pops.splice(i, 1); continue; }
+      const fs = Math.min(geo.lane * 0.32, 34) * p.size * (1 + 0.35 * Math.max(0, 1 - a * 5));
+      ctx.globalAlpha = 1 - a * a; ctx.font = `900 ${fs}px Sarabun, sans-serif`;
+      const y = H - 50 - a * 70;
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.strokeText(p.text, p.x, y);
+      ctx.fillStyle = p.col; ctx.shadowColor = p.col; ctx.shadowBlur = 14; ctx.fillText(p.text, p.x, y); ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = 1;
+    // คะแนน · คอมโบ (บนกลางจอ)
+    const fs = Math.min(W * 0.07, 46);
+    ctx.font = `900 ${fs}px Sarabun, sans-serif`;
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.strokeText(game.score.toLocaleString(), W / 2, fs * 0.85);
+    ctx.fillStyle = '#fff'; ctx.fillText(game.score.toLocaleString(), W / 2, fs * 0.85);
+    ctx.font = `700 ${fs * 0.34}px Sarabun, sans-serif`; ctx.fillStyle = '#cbd5e1';
+    ctx.fillText('คะแนน', W / 2, fs * 1.55);
+    if (game.combo > 1) {
+      ctx.font = `900 ${fs * 0.6}px Sarabun, sans-serif`; ctx.fillStyle = '#fb923c';
+      ctx.fillText(game.combo + ' COMBO', W / 2, fs * 2.2);
+    }
+    // สรุปผลตอนจบเพลง (ไม่วนซ้ำ)
+    if (game.ended && !st.playing) {
+      const total = game.perfect + game.great + game.good + game.miss;
+      const acc = total ? (game.perfect + game.great * 0.7 + game.good * 0.4) / total : 0;
+      const grade = acc >= 0.95 ? 'S' : acc >= 0.85 ? 'A' : acc >= 0.7 ? 'B' : acc >= 0.5 ? 'C' : 'D';
+      const bw = Math.min(W * 0.86, 420), bh = Math.min(H * 0.8, 330), bx = (W - bw) / 2, by = (H - bh) / 2;
+      ctx.fillStyle = 'rgba(10,12,16,0.92)'; roundRect(bx, by, bw, bh, 18); ctx.fill();
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2; ctx.stroke();
+      const u = bh / 330;
+      ctx.font = `900 ${80 * u}px Sarabun, sans-serif`; ctx.fillStyle = { S: '#fde047', A: '#4ade80', B: '#38bdf8', C: '#c084fc', D: '#f87171' }[grade];
+      ctx.fillText(grade, W / 2, by + 62 * u);
+      ctx.font = `800 ${26 * u}px Sarabun, sans-serif`; ctx.fillStyle = '#fff';
+      ctx.fillText(`${game.score.toLocaleString()} คะแนน · แม่น ${Math.round(acc * 100)}%`, W / 2, by + 130 * u);
+      ctx.font = `600 ${18 * u}px Sarabun, sans-serif`;
+      [['PERFECT', game.perfect, '#fde047'], ['GREAT', game.great, '#4ade80'], ['GOOD', game.good, '#38bdf8'],
+       ['หลุด', game.miss, '#9ca3af'], ['กดพลาด', game.wrong, '#f87171'], ['คอมโบสูงสุด', game.best, '#fb923c']]
+        .forEach(([k, v, c], r) => {
+          const col = r % 2, row = r >> 1, x = W / 2 + (col ? 30 : -bw / 2 + 30) * 1, y = by + (175 + row * 36) * u;
+          ctx.textAlign = 'left'; ctx.fillStyle = c; ctx.fillText(k, col ? W / 2 + 14 : bx + 30, y);
+          ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.fillText(v, col ? bx + bw - 30 : W / 2 - 14, y);
+        });
+      ctx.textAlign = 'center'; ctx.font = `600 ${15 * u}px Sarabun, sans-serif`; ctx.fillStyle = '#94a3b8';
+      ctx.fillText('กด ▶ เพื่อเล่นอีกครั้ง', W / 2, by + bh - 22 * u);
+    }
+    ctx.restore();
   }
 
   // ===================== การเล่น =====================
@@ -387,25 +920,34 @@
   const posNow = () => st.playing ? st.anchorPos + (ac.currentTime - st.anchorAc) * st.speed : st.songPos;
   const acAt = pos => st.anchorAc + (pos - st.anchorPos) / st.speed;
 
+  // เล่นวนซ้ำ: ขีด (-) ต้นเพลงก่อนโน้ตแรก = ลากเสียงโน้ตตัวสุดท้ายต่อ (วนกลับต้นเพลงต่อเนื่อง ไม่นับถอยหลังใหม่)
+  const noteLen = nt => (st.loop && st.hold && nt.wrapTo !== undefined) ? st.steps - nt.s + nt.wrapTo : nt.len;
+  // เวลาของเหตุการณ์ t ถ้าอยู่ในช่วง [from, ahead) — เมื่อวนซ้ำ นับรอบถัดไป (t + ความยาวเพลง) ด้วย
+  const inWindow = (t, from, ahead) => (t >= from && t < ahead) ? t
+    : (st.loop && t + songLen() >= from && t + songLen() < ahead) ? t + songLen() : null;
+
   function play() {
     audio();
     if (st.songPos >= songLen()) st.songPos = -LEAD;
+    if (st.songPos <= -LEAD + 0.01 || game.ended) { st.playing = false; resetGame(); }
     st.anchorAc = ac.currentTime + 0.05; st.anchorPos = st.songPos; st.schedPos = st.songPos;
     st.playing = true; st.gen++; newBus();
+    game.checked = Math.max(game.checked, posNow() + game.pass * songLen() - 0.2 * st.speed);
     timer = setInterval(schedule, 25); schedule();
     $('playBtn').textContent = '❚❚';
   }
   function pause() {
     if (!st.playing) return;
-    st.songPos = posNow(); st.playing = false;
+    st.songPos = posNow(); st.playing = false; st.wrapped = false;
     clearInterval(timer); timer = null; killBus();
     $('playBtn').textContent = '▶';
     clearLit();
   }
-  function stop() { pause(); st.songPos = -LEAD; draw(); updateProgress(); }
+  function stop() { pause(); combo = 0; st.songPos = -LEAD; resetGame(); draw(); updateProgress(); }
   function seek(pos) {
     const was = st.playing; pause();
     st.songPos = Math.max(-LEAD, Math.min(pos, songLen()));
+    st.notes.forEach(nt => { nt.judgedAt = undefined; }); game.pass = 0; game.checked = st.songPos - 0.2 * st.speed; game.ended = false;
     if (was) play(); else { draw(); updateProgress(); }
   }
 
@@ -414,23 +956,28 @@
     const from = st.schedPos, sd = stepSec();
     if (ahead <= from) return;
     st.notes.forEach(nt => {
-      const t = nt.s * sd;
-      if (t >= from && t < ahead && !st.muted[nt.n] && !isHidden(nt.n)) {
-        shake(nt.n, Math.max(ac.currentTime, acAt(t)), (nt.len * sd) / st.speed - 0.03, bus, nt.oct || 0);
+      const t = inWindow(nt.s * sd, from, ahead);
+      if (t !== null && !st.muted[nt.n] && !isHidden(nt.n) && !st.game) { // โหมดเกม: ผู้เล่นเป็นคนเล่นทำนองเอง
+        shake(nt.n, Math.max(ac.currentTime, acAt(t)), (noteLen(nt) * sd) / st.speed - 0.03, bus, nt.oct || 0);
       }
     });
-    if (st.ching) {
-      for (let s = Math.max(0, Math.ceil(from / sd)); s * sd < ahead && s < st.steps; s++) {
-        if (s * sd < from || s % 4 !== 3) continue;
-        chingSound(Math.floor(s / 4) % 2 === 0 ? 1 : 2, Math.max(ac.currentTime, acAt(s * sd)), bus);
+    // เครื่องตีตามโน้ตในเพลง (ปุ่ม "เครื่องจังหวะ" เปิด/ปิดทุกแนว)
+    st.hits.forEach(h => {
+      const t = inWindow(h.s * sd, from, ahead), tg = INSTR[h.inst] && INSTR[h.inst].toggle;
+      if (t !== null && (!tg || st[tg])) playHit(h.inst, h.d, Math.max(ac.currentTime, acAt(t)), bus);
+    });
+    // ฉิ่งอัตโนมัติ (ตกทุกจังหวะที่ ๔) เฉพาะเพลงที่ไม่ได้เขียนแนวฉิ่งไว้
+    if (st.ching && !st.hits.some(h => h.inst === 'ching')) {
+      for (let s = 3; s < st.steps; s += 4) {
+        const t = inWindow(s * sd, from, ahead);
+        if (t !== null) playHit('ching', Math.floor(s / 4) % 2 === 0 ? 1 : 2, Math.max(ac.currentTime, acAt(t)), bus);
       }
     }
     st.schedPos = ahead;
-    // จบเพลง
-    if (posNow() >= songLen() + 0.4) {
-      if (st.loop) { st.songPos = -LEAD * 0.6; pause(); play(); }
-      else { pause(); st.songPos = songLen(); }
-    }
+    // จบเพลง: วนซ้ำ = เลื่อนตำแหน่งกลับต้นเพลงต่อเนื่อง (เสียงที่ตั้งเวลาไว้แล้วยังดังต่อ)
+    if (st.loop && songLen() > 0 && posNow() >= songLen()) {
+      st.anchorPos -= songLen(); st.schedPos -= songLen(); st.gen++; st.wrapped = true; game.pass++;
+    } else if (!st.loop && posNow() >= songLen() + 0.4) { gameMissCheck(); pause(); st.songPos = songLen(); if (st.game) { game.ended = true; draw(); } }
   }
 
   // ===================== วาด =====================
@@ -456,60 +1003,197 @@
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
 
-  // ===================== น้ำกระเด็น =====================
-  const drops = [], rings = [];
-  let geo = null, lastT = performance.now();
-  function splash(n, big = 1) {
-    if (!st.splash || !geo) return;
-    const idx = geo.order.indexOf(n); if (idx < 0) return;
-    const cx = idx * geo.lane + geo.lane / 2, y = H - 2;
-    const col = st.color ? COLORS[n] : MONO;
-    const halfW = geo.noteW / 2;
-    const count = Math.round(26 * big);
-    for (let i = 0; i < count; i++) {
-      const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 0.95; // พุ่งขึ้นเป็นรูปพัด
-      const sp = (260 + Math.random() * 520) * Math.max(H / 700, 0.7) * big;
-      drops.push({
-        x: cx + (Math.random() - 0.5) * halfW * 1.6, y,
-        vx: Math.cos(a) * sp * 0.75, vy: Math.sin(a) * sp,
-        r: 2 + Math.random() * 4.5 * big, col, life: 0, max: 0.7 + Math.random() * 0.6,
-      });
+  // ===================== เอฟเฟกต์ตอนโน้ตตกถึงคีย์ =====================
+  const FX = { water: '💦 น้ำกระเด็น', firework: '🎆 พลุ', fire: '🔥 ไฟลุก', lightning: '⚡ สายฟ้า', combo: '🎮 คอมโบ', off: 'ไม่มีเอฟเฟกต์' };
+  const parts = [];
+  let geo = null, lastT = performance.now(), combo = 0, comboT = 0;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // เส้นสายฟ้าซิกแซก (แบ่งครึ่งเส้นแล้วเยื้องจุดกลางซ้ำ ๆ)
+  function makeBolt(x1, y1, x2, y2) {
+    let pts = [[x1, y1], [x2, y2]], disp = Math.abs(y2 - y1) * 0.18;
+    for (let it = 0; it < 6; it++, disp *= 0.55) {
+      const next = [pts[0]];
+      for (let i = 1; i < pts.length; i++) {
+        const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+        next.push([(ax + bx) / 2 + rnd(-disp, disp), (ay + by) / 2], [bx, by]);
+      }
+      pts = next;
     }
-    rings.push({ x: cx, y, r: halfW * 0.6, max: halfW * 1.9, life: 0, col });
-    rings.push({ x: cx, y, r: halfW * 0.3, max: halfW * 1.3, life: -0.08, col });
+    return pts;
+  }
+  function splash(n, big = 1) {
+    if (st.fx === 'off' || !geo) return;
+    const idx = geo.order.indexOf(n); if (idx < 0) return;
+    const cx = idx * geo.lane + geo.lane / 2, y = H - 2, hw = geo.noteW / 2, s = Math.max(H / 700, 0.7);
+    const col = st.color ? COLORS[n] : MONO, laneX0 = idx * geo.lane;
+    const add = p => parts.push(Object.assign({ life: 0, vx: 0, vy: 0, g: 0, drag: 1, col }, p));
+    const flash = (c, a) => add({ kind: 'flash', x: laneX0, w: geo.lane, max: 0.3, a, col: c });
+    if (st.fx === 'water') {
+      // หยดน้ำพุ่งเป็นรูปพัด + ลำน้ำพุ่งสูงตรงกลาง + ละอองน้ำ + ระลอกคลื่น ๓ วง
+      for (let i = 0; i < Math.round(48 * big); i++) {
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 0.9, sp = rnd(380, 1050) * s * big;
+        add({ kind: 'drop', x: cx + rnd(-0.9, 0.9) * hw, y, vx: Math.cos(a) * sp * 0.7, vy: Math.sin(a) * sp, r: rnd(2.5, 8) * big, max: rnd(0.8, 1.5), g: 1500 * s });
+      }
+      for (let i = 0; i < Math.round(10 * big); i++)
+        add({ kind: 'drop', x: cx + rnd(-0.25, 0.25) * hw, y, vx: rnd(-60, 60), vy: -rnd(900, 1400) * s * big, r: rnd(4, 9) * big, max: 1.4, g: 1500 * s });
+      for (let i = 0; i < 12; i++)
+        add({ kind: 'mist', x: cx + rnd(-1, 1) * hw, y: y - rnd(0, 20), vx: rnd(-80, 80), vy: -rnd(40, 140) * s, r: rnd(10, 22) * s, max: rnd(0.6, 1) });
+      [[0.6, 2.6, 0], [0.3, 1.8, -0.07], [0.2, 1.2, -0.15]].forEach(([a, b, l]) => add({ kind: 'ring', x: cx, y, r: hw * a, r2: hw * b, max: 0.6, life: l }));
+      flash(col, 0.35);
+    } else if (st.fx === 'firework') {
+      // พลุ: ลูกไฟพุ่งขึ้นจากคีย์ แล้วแตกเป็นประกายรอบทิศ
+      const y0 = H - rnd(180, 320) * s, N = Math.round(54 * big), cols = [col, '#ffffff', col, '#ffd166'], delay = -0.16;
+      add({ kind: 'streak', x: cx, y, y2: y0, max: 0.16 });
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2 + rnd(-0.06, 0.06), sp = rnd(180, 520) * s * big;
+        add({ kind: 'spark', x: cx, y: y0, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(1.8, 3.4), max: rnd(0.9, 1.5), g: 260 * s, drag: 0.97, life: delay, col: cols[i % 4], trail: [] });
+      }
+      add({ kind: 'glow', x: cx, y: y0, r: 110 * s * big, max: 0.4, life: delay });
+      flash(col, 0.25);
+    } else if (st.fx === 'fire') {
+      // ไฟลุก: เปลวไฟพุ่งขึ้น + ลูกไฟเล็ก ๆ ลอยขึ้นไปไกล
+      for (let i = 0; i < Math.round(38 * big); i++)
+        add({ kind: 'flame', x: cx + rnd(-0.8, 0.8) * hw, y: y - rnd(0, 10), vx: rnd(-50, 50), vy: -rnd(250, 650) * s * big, r: rnd(12, 26) * s * big, max: rnd(0.45, 0.9), g: -200 * s, drag: 0.98 });
+      for (let i = 0; i < 16; i++)
+        add({ kind: 'spark', x: cx + rnd(-0.6, 0.6) * hw, y, vx: rnd(-140, 140), vy: -rnd(400, 950) * s, r: rnd(1.2, 2.4), max: rnd(0.8, 1.5), g: -40, drag: 0.985, col: Math.random() < 0.5 ? '#ffb347' : '#ffe08a', trail: [] });
+      flash('#ff7a18', 0.45);
+    } else if (st.fx === 'lightning') {
+      // สายฟ้าฟาดลงคีย์ + ประกายไฟ + คลื่นกระแทก + จอสว่างวาบ
+      for (let b = 0; b < 2; b++)
+        add({ kind: 'bolt', pts: makeBolt(cx + rnd(-1.5, 1.5) * hw, H * rnd(0.05, 0.35), cx + rnd(-0.2, 0.2) * hw, y), w: b ? 2 : 4, max: 0.3 });
+      for (let i = 0; i < Math.round(24 * big); i++) {
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.1, sp = rnd(300, 900) * s * big;
+        add({ kind: 'spark', x: cx, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rnd(1.5, 2.8), max: rnd(0.35, 0.7), g: 1400 * s, drag: 0.98, col: Math.random() < 0.5 ? '#e0f2ff' : col, trail: [] });
+      }
+      add({ kind: 'ring', x: cx, y, r: hw * 0.3, r2: hw * 3.2, max: 0.35, w: 5 });
+      flash('#cfe8ff', 0.6);
+      add({ kind: 'screen', max: 0.18, a: 0.12, col: '#cfe8ff' });
+    } else if (st.fx === 'combo') {
+      // แบบเกมดนตรี: เศษสี่เหลี่ยมแตกกระจาย + คำชม + ตัวนับคอมโบ
+      combo++; comboT = performance.now();
+      for (let i = 0; i < Math.round(22 * big); i++) {
+        const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI, sp = rnd(300, 800) * s * big;
+        add({ kind: 'shard', x: cx + rnd(-0.6, 0.6) * hw, y, vx: Math.cos(a) * sp * 0.8, vy: Math.sin(a) * sp, r: rnd(3, 7) * s, rot: rnd(0, 6), vr: rnd(-12, 12), max: rnd(0.6, 1.1), g: 1300 * s, col: Math.random() < 0.3 ? '#ffffff' : col });
+      }
+      const words = ['PERFECT!', 'GREAT!', 'NICE!', 'เป๊ะ!', 'เยี่ยม!', 'สุดปัง!'];
+      add({ kind: 'text', x: cx, y: y - 110 * s, vy: -70 * s, text: words[Math.floor(Math.random() * words.length)], size: Math.min(geo.lane * 0.28, 34) * Math.max(s, 1), max: 0.8 });
+      add({ kind: 'ring', x: cx, y, r: hw * 0.4, r2: hw * 2, max: 0.4, w: 4 });
+      flash(col, 0.4);
+    }
+    if (parts.length > 2000) parts.splice(0, parts.length - 2000);
   }
   function drawSplash(dt) {
-    const g = 1500 * Math.max(H / 700, 0.7);
-    // ระลอกคลื่นที่ผิวน้ำ (แนวคีย์)
-    for (let i = rings.length - 1; i >= 0; i--) {
-      const r = rings[i]; r.life += dt;
-      if (r.life < 0) continue;
-      const k = r.life / 0.55;
-      if (k >= 1) { rings.splice(i, 1); continue; }
-      const rad = r.r + (r.max - r.r) * (1 - Math.pow(1 - k, 2));
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]; p.life += dt;
+      if (p.life < 0) continue;
+      const k = p.life / p.max;
+      if (k >= 1 || (p.kind === 'drop' && p.y > H && p.vy > 0)) { parts.splice(i, 1); continue; }
+      p.vx *= p.drag; p.vy = p.vy * p.drag + p.g * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
       ctx.save();
-      ctx.globalAlpha = (1 - k) * 0.8;
-      ctx.strokeStyle = r.col; ctx.lineWidth = 3 * (1 - k) + 1;
-      ctx.shadowColor = r.col; ctx.shadowBlur = 12;
-      ctx.beginPath(); ctx.ellipse(r.x, r.y, rad, rad * 0.22, 0, Math.PI, 2 * Math.PI); ctx.stroke();
+      switch (p.kind) {
+        case 'drop': {
+          const sp = Math.hypot(p.vx, p.vy) || 1, stretch = Math.min(3, 1 + sp / 500); // ยืดตามทิศทางการเคลื่อนที่
+          ctx.globalAlpha = 1 - k;
+          ctx.translate(p.x, p.y); ctx.rotate(Math.atan2(p.vy, p.vx));
+          ctx.fillStyle = p.col; ctx.shadowColor = p.col; ctx.shadowBlur = 8;
+          ctx.beginPath(); ctx.ellipse(0, 0, p.r * stretch, p.r, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.shadowBlur = 0;
+          ctx.beginPath(); ctx.arc(-p.r * 0.3, -p.r * 0.3, p.r * 0.35, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'mist':
+          ctx.globalAlpha = (1 - k) * 0.22; ctx.fillStyle = p.col;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + k), 0, Math.PI * 2); ctx.fill();
+          break;
+        case 'ring': {
+          const rad = p.r + (p.r2 - p.r) * (1 - Math.pow(1 - k, 2));
+          ctx.globalAlpha = (1 - k) * 0.9; ctx.strokeStyle = p.col; ctx.lineWidth = (p.w || 3.5) * (1 - k) + 1;
+          ctx.shadowColor = p.col; ctx.shadowBlur = 14;
+          ctx.beginPath(); ctx.ellipse(p.x, H - 2, rad, rad * 0.22, 0, Math.PI, 2 * Math.PI); ctx.stroke();
+          break;
+        }
+        case 'flash': { // แสงพุ่งขึ้นจากคีย์ทั้งเลน
+          const gr = ctx.createLinearGradient(0, H, 0, H * 0.35);
+          gr.addColorStop(0, p.col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = p.a * (1 - k); ctx.fillStyle = gr; ctx.fillRect(p.x, H * 0.35, p.w, H * 0.65);
+          break;
+        }
+        case 'screen':
+          ctx.globalAlpha = p.a * (1 - k); ctx.fillStyle = p.col; ctx.fillRect(0, 0, W, H);
+          break;
+        case 'spark': {
+          p.trail.push([p.x, p.y]); if (p.trail.length > 7) p.trail.shift();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = (1 - k) * (k > 0.55 ? 0.5 + 0.5 * Math.random() : 1); // กระพริบตอนใกล้ดับ
+          ctx.strokeStyle = p.col; ctx.lineWidth = p.r; ctx.lineCap = 'round';
+          ctx.beginPath(); p.trail.forEach(([x, yy], j) => j ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy)); ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.8, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'streak': { // ลูกพลุพุ่งขึ้น
+          const head = p.y + (p.y2 - p.y) * k, tail = p.y + (p.y2 - p.y) * Math.max(0, k - 0.45);
+          ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+          ctx.shadowColor = p.col; ctx.shadowBlur = 12;
+          ctx.beginPath(); ctx.moveTo(p.x, tail); ctx.lineTo(p.x, head); ctx.stroke();
+          break;
+        }
+        case 'glow': {
+          const r = p.r * (0.5 + k), gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+          gr.addColorStop(0, p.col); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.8 * (1 - k);
+          ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'flame': { // เปลวไฟ: ขาวเหลือง → ส้ม → แดง แล้วจางหาย
+          const r = p.r * (1 - k * 0.6), c = k < 0.25 ? '#fff3b0' : k < 0.55 ? '#ffb703' : '#fb5607';
+          const gr = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+          gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(251,86,7,0)');
+          ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.9 * (1 - k);
+          ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case 'bolt': {
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = (1 - k) * (Math.random() < 0.3 ? 0.35 : 1); // สายฟ้าแลบกระพริบ
+          ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+          const path = () => { ctx.beginPath(); p.pts.forEach(([x, yy], j) => j ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy)); ctx.stroke(); };
+          ctx.strokeStyle = p.col; ctx.lineWidth = p.w * 3.5; ctx.shadowColor = p.col; ctx.shadowBlur = 24; path();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = p.w; ctx.shadowBlur = 0; path();
+          break;
+        }
+        case 'shard':
+          p.rot += p.vr * dt;
+          ctx.globalAlpha = 1 - k; ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = p.col; ctx.shadowColor = p.col; ctx.shadowBlur = 10;
+          ctx.fillRect(-p.r, -p.r, p.r * 2, p.r * 2);
+          break;
+        case 'text': {
+          const sc = k < 0.15 ? 0.5 + (k / 0.15) * 0.7 : 1.2 - (k - 0.15) * 0.3; // เด้งขึ้นแล้วหดเล็กน้อย
+          ctx.globalAlpha = 1 - k * k; ctx.translate(p.x, p.y); ctx.scale(sc, sc);
+          ctx.font = `800 ${p.size}px Sarabun, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.strokeText(p.text, 0, 0);
+          ctx.fillStyle = p.col; ctx.shadowColor = p.col; ctx.shadowBlur = 16; ctx.fillText(p.text, 0, 0);
+          break;
+        }
+      }
       ctx.restore();
     }
-    // หยดน้ำ
-    for (let i = drops.length - 1; i >= 0; i--) {
-      const d = drops[i];
-      d.life += dt; d.vy += g * dt; d.vx *= 0.995;
-      d.x += d.vx * dt; d.y += d.vy * dt;
-      if (d.life > d.max || (d.y > H && d.vy > 0)) { drops.splice(i, 1); continue; }
-      const a = 1 - d.life / d.max;
-      const sp = Math.hypot(d.vx, d.vy) || 1;
-      const stretch = Math.min(3, 1 + sp / 500); // ยืดตามทิศทางการเคลื่อนที่
+    // ตัวนับคอมโบ (มุมบนกลางจอ) — เด้งทุกครั้งที่โน้ตตก
+    const since = performance.now() - comboT;
+    if (st.fx === 'combo' && !st.game && combo > 1 && since < 1800) {
+      const pop = 1 + 0.3 * Math.max(0, 1 - since / 160), a = since > 1300 ? 1 - (since - 1300) / 500 : 1;
+      const fs = Math.min(W * 0.09, 64);
       ctx.save();
-      ctx.globalAlpha = Math.max(0, a);
-      ctx.translate(d.x, d.y); ctx.rotate(Math.atan2(d.vy, d.vx));
-      ctx.fillStyle = d.col; ctx.shadowColor = d.col; ctx.shadowBlur = 8;
-      ctx.beginPath(); ctx.ellipse(0, 0, d.r * stretch, d.r, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.shadowBlur = 0;
-      ctx.beginPath(); ctx.arc(-d.r * 0.3, -d.r * 0.3, d.r * 0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = a; ctx.translate(W / 2, fs * 1.1); ctx.scale(pop, pop);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `900 ${fs}px Sarabun, sans-serif`;
+      const gr = ctx.createLinearGradient(0, -fs / 2, 0, fs / 2);
+      gr.addColorStop(0, '#fde047'); gr.addColorStop(1, '#f97316');
+      ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.strokeText(combo, 0, 0);
+      ctx.fillStyle = gr; ctx.shadowColor = '#f97316'; ctx.shadowBlur = 20; ctx.fillText(combo, 0, 0);
+      ctx.font = `800 ${fs * 0.32}px Sarabun, sans-serif`; ctx.shadowBlur = 0;
+      ctx.fillStyle = '#fff'; ctx.fillText('COMBO', 0, fs * 0.62);
       ctx.restore();
     }
   }
@@ -535,13 +1219,14 @@
     }
     // เส้นห้อง
     const firstBar = Math.max(0, Math.floor(pos / (4 * sd)));
-    for (let b = firstBar; b * 4 <= st.steps; b++) {
+    const bars = st.steps / 4, totalBars = st.loop ? bars * 2 : bars; // วนซ้ำ: แสดงห้องของรอบถัดไปด้วย
+    for (let b = firstBar; b <= totalBars; b++) {
       const y = H - (b * 4 * sd - pos) * pps;
       if (y < -20) break;
       ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(0, Math.round(y), W, 1);
-      if (b < st.steps / 4) {
+      if (b < totalBars) {
         ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.font = '12px Sarabun, sans-serif';
-        ctx.textAlign = 'left'; ctx.fillText('ห้อง ' + (b + 1), 6, y - 4);
+        ctx.textAlign = 'left'; ctx.fillText('ห้อง ' + (b % bars + 1), 6, y - 4);
       }
     }
 
@@ -549,15 +1234,16 @@
     const nowLit = new Set();
     const noteW = Math.min(lane * 0.82, 150), padX = (lane - noteW) / 2, gap = 4;
     geo = { order, lane, noteW };
-    st.notes.forEach(nt => {
+    // kind: 'next' = รอบถัดไปที่กำลังตกลงมา (วนซ้ำ), 'prev' = หางโน้ตตัวสุดท้ายของรอบก่อน ที่ลากต่อในขีดต้นเพลง
+    const drawNote = (nt, off, len, kind) => {
       if (isHidden(nt.n)) return;
-      const t0 = nt.s * sd, t1 = (nt.s + nt.len) * sd;
+      const t0 = (nt.s + off) * sd, t1 = (nt.s + off + len) * sd;
       const yb = H - (t0 - pos) * pps, yt = H - (t1 - pos) * pps + gap;
       if (yt > H || yb < 0) return;
-      const active = pos >= t0 && pos < t1 - 0.02;
+      const active = kind !== 'next' && pos >= t0 && pos < t1 - 0.02;
       if (active) nowLit.add(nt.n);
       // โน้ตกระทบแนวคีย์ → น้ำกระเด็น (ครั้งเดียวต่อโน้ต)
-      if (active && st.playing && nt.hitGen !== st.gen && pos - t0 < 0.15) {
+      if (active && !kind && st.playing && !st.game && nt.hitGen !== st.gen && pos - t0 < 0.15) {
         nt.hitGen = st.gen;
         splash(nt.n, st.muted[nt.n] ? 0.6 : 1);
       }
@@ -580,7 +1266,12 @@
         ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillText(NAMES[nt.n], x + w / 2 + 1, labelY + 1.5);
         ctx.fillStyle = '#fff'; ctx.fillText(NAMES[nt.n], x + w / 2, labelY);
       }
-    });
+    };
+    st.notes.forEach(nt => drawNote(nt, 0, noteLen(nt)));
+    if (st.loop) {
+      st.notes.forEach(nt => drawNote(nt, st.steps, noteLen(nt), 'next'));
+      if (st.wrapped) st.tails.forEach(nt => drawNote(nt, -st.steps, noteLen(nt), 'prev'));
+    }
 
     // แสงที่คีย์ที่กำลังเล่น
     nowLit.forEach(n => {
@@ -591,13 +1282,14 @@
     });
 
     drawSplash(dt);
+    gameMissCheck(); drawGame();
 
     // อัปเดตคีย์
     for (let i = 0; i < 7; i++) {
-      const on = nowLit.has(i);
+      const on = !st.game && nowLit.has(i);
       if (on !== litNow.has(i)) keyEls[i].classList.toggle('down', on);
     }
-    litNow.clear(); nowLit.forEach(n => litNow.add(n));
+    litNow.clear(); if (!st.game) nowLit.forEach(n => litNow.add(n)); // โหมดเกม: คีย์ไม่ติดเอง ผู้เล่นต้องกดเอง
 
     // นับถอยหลัง
     const c = $('count');
@@ -615,7 +1307,7 @@
   }
   function loop() {
     if (st.playing) { draw(); updateProgress(); }
-    else if (drops.length || rings.length) draw();
+    else if (parts.length || game.pops.length || (st.fx === 'combo' && performance.now() - comboT < 1800)) draw();
     else lastT = performance.now();
     requestAnimationFrame(loop);
   }
@@ -627,7 +1319,12 @@
     st[key] = !st[key]; $(id).classList.toggle('on', st[key]); if (after) after(); draw();
   };
   toggle('loopBtn', 'loop'); toggle('namesBtn', 'names'); toggle('colorBtn', 'color');
-  toggle('chingBtn', 'ching'); toggle('zoomBtn', 'zoom'); toggle('splashBtn', 'splash');
+  toggle('chingBtn', 'ching'); toggle('zoomBtn', 'zoom');
+  toggle('gameBtn', 'game', () => { resetGame(); if (st.game) clearLit(); });
+  $('fxSel').innerHTML = Object.entries(FX).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('fxSel').onchange = e => { st.fx = e.target.value; combo = 0; applyLayout(); };
+  toggle('sampleBtn', 'sample', preloadSamples);
+  $('tuning').onchange = preloadSamples;
   $('orderBtn').onclick = () => { st.reversed = !st.reversed; applyLayout(); };
   $('fiveBtn').onclick = () => { st.five = !st.five; applyLayout(); };
 
@@ -677,19 +1374,48 @@
     $('edText').value = st.song ? st.song.text : '';
     $('edSpeed').value = Math.round(st.speed * 100);
     $('edHold').checked = !st.song || st.song.hold !== false;
+    edTracks = ((st.song && st.song.tracks) || ['melody']).slice(); renderTracks();
+    $('edDel').hidden = !(st.song && st.song.custom);
     $('modal').hidden = false; $('edText').focus();
   };
+  // แนวเสียง: บรรทัดที่ ๑, ๒, ... ของแต่ละชุดเป็นเครื่องอะไร
+  let edTracks = ['melody'];
+  function renderTracks() {
+    const opts = k => Object.entries(INSTR).map(([key, I]) => `<option value="${key}"${key === k ? ' selected' : ''}>${I.label}</option>`).join('');
+    $('edTracks').innerHTML = edTracks.map((k, i) =>
+      `<span class="trk">บรรทัดที่ ${i + 1} <select data-i="${i}">${opts(k)}</select>` +
+      (edTracks.length > 1 ? `<button type="button" data-del="${i}" title="ลบบรรทัดนี้">✕</button>` : '') + '</span>').join('');
+  }
+  $('edTracks').onchange = e => { if (e.target.dataset.i) edTracks[+e.target.dataset.i] = e.target.value; };
+  $('edTracks').onclick = e => { const b = e.target.closest('[data-del]'); if (b) { edTracks.splice(+b.dataset.del, 1); renderTracks(); } };
+  $('edAddTrack').onclick = () => { edTracks.push(Object.keys(INSTR).find(k => !edTracks.includes(k)) || 'melody'); renderTracks(); };
   $('edCancel').onclick = () => { $('modal').hidden = true; };
   $('edOk').onclick = () => {
     const text = $('edText').value.trim();
     if (!/[1-9]/.test(text)) { $('edText').focus(); return; }
     const spd = Math.round(Math.max(25, Math.min(200, +$('edSpeed').value || 100)));
     const song = { title: $('edTitle').value.trim() || 'เพลงของฉัน', bpm: st.bpm, speed: spd, hold: $('edHold').checked, text, custom: true };
-    const idx = SONGS.findIndex(s => s.custom && s.title === song.title);
+    if (edTracks.length > 1 || edTracks[0] !== 'melody') song.tracks = edTracks.slice();
+    // ชื่อซ้ำ (ทั้งเพลงที่มากับเกมและเพลงที่บันทึกไว้) = แทนที่ในตำแหน่งเดิม ไม่เพิ่มเพลงซ้ำ
+    const idx = SONGS.findIndex(s => s.title === song.title);
     if (idx >= 0) SONGS[idx] = song; else SONGS.push(song);
     fillSongs(); $('songSel').value = SONGS.indexOf(song);
     loadSong(song, $('edHold').checked);
+    saveSongs();
+    $('modal').hidden = true;
+  };
+  function saveSongs() {
     try { localStorage.setItem('angklungFallSongs', JSON.stringify(SONGS.filter(s => s.custom))); } catch (e) {}
+  }
+  $('edDel').onclick = () => {
+    const i = SONGS.indexOf(st.song); if (i < 0 || !st.song.custom) return;
+    const orig = BUILTIN.find(b => b.title === st.song.title);
+    if (!confirm(orig ? `คืนค่าเพลง "${orig.title}" เป็นโน้ตเดิมของเกม?` : `ลบเพลง "${st.song.title}"?`)) return;
+    if (orig) SONGS[i] = orig; else SONGS.splice(i, 1);
+    saveSongs(); fillSongs();
+    const next = SONGS[Math.min(i, SONGS.length - 1)];
+    $('songSel').value = SONGS.indexOf(next);
+    loadSong(next, next.hold !== false);
     $('modal').hidden = true;
   };
 
@@ -705,17 +1431,145 @@
   // ===================== เริ่มต้น =====================
   try {
     const saved = JSON.parse(localStorage.getItem('angklungFallSongs') || '[]');
-    saved.forEach(s => SONGS.push(s));
+    // เพลงที่บันทึกชื่อซ้ำกับเพลงในเกม = ใช้แทนเพลงเดิมในตำแหน่งเดิม (รวมตัวที่เคยซ้ำไว้ให้เหลือตัวเดียว)
+    saved.forEach(s => { if (s.tracks) s.tracks = s.tracks.map(k => k === 'drum' ? 'klongyao' : k); }); // ชื่อแนวเดิมของกลองยาว
+    saved.forEach(s => { const i = SONGS.findIndex(x => x.title === s.title); if (i >= 0) SONGS[i] = s; else SONGS.push(s); });
     if (saved.length) fillSongs();
   } catch (e) {}
   try {
     const lay = JSON.parse(localStorage.getItem('angklungFallLayout') || '{}');
     st.reversed = !!lay.reversed; st.five = !!lay.five;
+    if (FX[lay.fx]) st.fx = lay.fx;
+    if (typeof lay.reverb === 'number') st.reverb = lay.reverb;
   } catch (e) {}
+  setReverb(st.reverb);
+  $('revMinus').onclick = () => { setReverb(st.reverb - 10); applyLayout(); };
+  $('revPlus').onclick = () => { setReverb(st.reverb + 10); applyLayout(); };
   loadSong(SONGS[0]); applyLayout();
   resize(); updateProgress();
   requestAnimationFrame(loop);
 })();
+</script>
+<script type="module">
+  // ===================== อังกะลุง 3 มิติ (three.js) =====================
+  import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+  const box = document.getElementById('angk3d');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  box.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(30, 1 / 1.35, 0.1, 50);
+  cam.position.set(0, 0.1, 5.2); cam.lookAt(0, 0, 0);
+  scene.add(new THREE.HemisphereLight(0xfff4d6, 0x3a2a10, 1.4));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2, 3, 4); scene.add(sun);
+
+  // ผิวไม้ไผ่ลาย: สีนวล มีจุดด่างสีน้ำตาลเข้ม (วาดเองด้วย canvas ไม่ต้องใช้ไฟล์รูป)
+  function bambooTex(seed) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 512;
+    const x = c.getContext('2d'); let r = seed;
+    const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+    x.fillStyle = '#d9c393'; x.fillRect(0, 0, 128, 512);
+    for (let i = 0; i < 70; i++) {
+      x.fillStyle = `rgba(${70 + rnd() * 40 | 0},${40 + rnd() * 25 | 0},${20 + rnd() * 15 | 0},${0.35 + rnd() * 0.5})`;
+      x.beginPath(); x.ellipse(rnd() * 128, rnd() * 512, 3 + rnd() * 14, 4 + rnd() * 22, 0, 0, 7); x.fill();
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+  const glow = new THREE.Color(0x000000);
+  const glowMats = [];
+  const bambooMat = seed => { const m = new THREE.MeshStandardMaterial({ map: bambooTex(seed), roughness: 0.6, side: THREE.DoubleSide }); glowMats.push(m); return m; };
+  const inner  = new THREE.MeshStandardMaterial({ color: 0x6e4a1c, roughness: 0.85, side: THREE.BackSide });
+  const postM  = new THREE.MeshStandardMaterial({ color: 0x6b3f22, roughness: 0.5 }); glowMats.push(postM);
+  const plankM = new THREE.MeshStandardMaterial({ color: 0x7a4426, roughness: 0.55 }); glowMats.push(plankM);
+  const tieM   = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.9 });
+
+  // ตำแหน่งวัดจากรูปต้นแบบ (หน่วยพิกเซลของรูป → หน่วยฉาก): x กลางรูป = 237, ฐาน = 405
+  const U = 1 / 180, X = px => (px - 237) * U, Y = py => (405 - py) * U;
+  const angk = new THREE.Group(); scene.add(angk);
+  const body = new THREE.Group(); body.position.y = -1.0; angk.add(body);
+  const cylY = (r, y0, y1, m, seg = 12) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, y1 - y0, seg), m); c.position.y = (y0 + y1) / 2; return c; };
+
+  // ฐานไม้แผ่นแบน
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(X(362) - X(112), 20 * U, 0.28), plankM); plank.position.y = -10 * U; body.add(plank);
+
+  // เสาไม้สีน้ำตาลเข้ม สูงลดหลั่นจากขวาไปซ้าย
+  const posts = [[125, 210], [185, 105], [253, 60], [335, 60], [349, 60]];
+  posts.forEach(([px, top]) => { const p = cylY(0.022, 0, Y(top), postM, 8); p.position.x = X(px); body.add(p); });
+
+  // คานไม้ไผ่แนวนอน ๓ ระดับ มัดเชือกขาวไขว้ตรงจุดที่ไขว้กับเสา/กระบอก
+  const barMat = bambooMat(7);
+  function bar(x0, x1, py, ties) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, X(x1) - X(x0), 10), barMat);
+    b.rotation.z = Math.PI / 2; b.position.set((X(x0) + X(x1)) / 2, Y(py), 0.05); body.add(b);
+    ties.forEach(px => [1, -1].forEach(sgn => {
+      const t = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.012, 0.012), tieM);
+      t.position.set(X(px), Y(py), 0.085); t.rotation.z = sgn * Math.PI / 4; body.add(t);
+    }));
+  }
+  bar(180, 357, 130, [185, 253, 293, 342]);
+  bar(118, 260, 243, [125, 185, 253]);
+  bar(118, 192, 315, [125, 185]);
+
+  // กระบอกเสียง ๓ กระบอก: ล่างเป็นกระบอกเต็ม บนผ่าเหลือแผ่นหลังสูงขึ้นไป ก้นบากเป็นขา ๒ ข้างเสียบในฐาน
+  const tubes = [];
+  function makeTube(px, r, fullTop, top, seed) {
+    const g = new THREE.Group(); g.position.x = X(px);
+    const m = bambooMat(seed), y0 = 0.035, yf = Y(fullTop), yt = Y(top);
+    g.add(cylY(r, y0, yf, m, 20)); g.add(cylY(r * 0.9, y0, yf, inner, 20));
+    const back = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.96, r, yt - yf, 20, 1, true, Math.PI * 0.62, Math.PI * 0.76), m);
+    back.position.y = (yf + yt) / 2; g.add(back);
+    const cap = new THREE.Mesh(new THREE.CircleGeometry(r * 0.9, 20), inner); cap.rotation.x = -Math.PI / 2; cap.position.y = yf - 0.02; g.add(cap);
+    [-1, 1].forEach(sgn => { const leg = new THREE.Mesh(new THREE.BoxGeometry(r * 0.5, 0.06, r * 1.6), m); leg.position.set(sgn * r * 0.55, 0.005, 0); g.add(leg); });
+    body.add(g); tubes.push({ g, x: g.position.x, ph: Math.random() * 6.28 });
+  }
+  makeTube(155, 0.055, 345, 285, 11); // กระบอกเล็ก เสียงสูง
+  makeTube(215, 0.08, 300, 190, 23);  // กระบอกกลาง
+  makeTube(293, 0.1, 240, 48, 37);    // กระบอกใหญ่ เสียงต่ำ
+
+  function resize() {
+    const w = box.clientWidth, h = box.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(box); resize();
+
+  // การสั่น: energy ขึ้นทันทีที่มีเสียง ค้างไว้ตลอดความยาวโน้ต แล้วจางลง
+  let energy = 0, holdUntil = 0, last = performance.now();
+  const tint = new THREE.Color();
+  window.angk3d = {
+    hit(dur, color) {
+      const now = performance.now();
+      energy = Math.min(1.6, energy + 0.9);
+      holdUntil = Math.max(holdUntil, now + Math.min(dur, 4) * 1000);
+      if (color) tint.set(color);
+    },
+  };
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (now < holdUntil) energy = Math.max(energy, 1); else energy *= Math.exp(-dt * 6);
+    const t = now / 1000, e = energy, j = () => (Math.random() - 0.5) * e;
+    // ท่าว่าง: แกว่งช้า ๆ ให้เห็นเป็น 3 มิติ
+    angk.rotation.y = Math.sin(t * 0.6) * 0.45 + j() * 0.25;
+    // สั่นแบบบ้าคลั่ง: เขย่าซ้าย–ขวาเร็ว ๆ บิด เด้ง และสะบัดแบบสุ่ม
+    angk.position.x = Math.sin(t * 2 * Math.PI * 14) * 0.13 * e + j() * 0.08;
+    angk.position.y = Math.abs(Math.sin(t * 2 * Math.PI * 7)) * 0.06 * e + j() * 0.05;
+    angk.rotation.z = Math.sin(t * 2 * Math.PI * 11 + 1) * 0.22 * e + j() * 0.12;
+    angk.rotation.x = Math.sin(t * 2 * Math.PI * 9) * 0.12 * e + j() * 0.08;
+    const sc = 1 + Math.sin(t * 2 * Math.PI * 18) * 0.04 * e; angk.scale.set(sc, sc, sc);
+    // กระบอกเสียงกระทบไปมาในรางของตัวเอง (สั่นคนละจังหวะกับโครง)
+    tubes.forEach(tb => {
+      tb.g.position.x = tb.x + Math.sin(t * 2 * Math.PI * 23 + tb.ph) * 0.05 * e + j() * 0.025;
+      tb.g.rotation.z = Math.sin(t * 2 * Math.PI * 19 + tb.ph) * 0.1 * e;
+      tb.g.position.y = Math.max(0, Math.sin(t * 2 * Math.PI * 17 + tb.ph)) * 0.04 * e;
+    });
+    // เรืองแสงเป็นสีของโน้ตที่กำลังดัง
+    glow.copy(tint).multiplyScalar(Math.min(1, e) * 0.55);
+    glowMats.forEach(m => m.emissive.copy(glow));
+    renderer.render(scene, cam);
+  }
+  requestAnimationFrame(frame);
 </script>
 </body>
 </html>

@@ -1,0 +1,381 @@
+{
+ "thai": [
+  {
+   "files": [
+    "thai/do0.wav",
+    "thai/do0-b.wav"
+   ],
+   "note": "ด",
+   "octave": 0,
+   "hz": 236.96,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "thai/re0.wav",
+    "thai/re0-b.wav"
+   ],
+   "note": "ร",
+   "octave": 0,
+   "hz": 261.63,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "thai/mi0.wav",
+    "thai/mi0-b.wav"
+   ],
+   "note": "ม",
+   "octave": 0,
+   "hz": 288.86,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "thai/fa0.wav",
+    "thai/fa0-b.wav"
+   ],
+   "note": "ฟ",
+   "octave": 0,
+   "hz": 318.93,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "thai/sol0.wav",
+    "thai/sol0-b.wav"
+   ],
+   "note": "ซ",
+   "octave": 0,
+   "hz": 352.13,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "thai/la0.wav",
+    "thai/la0-b.wav"
+   ],
+   "note": "ล",
+   "octave": 0,
+   "hz": 388.78,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "thai/ti0.wav",
+    "thai/ti0-b.wav"
+   ],
+   "note": "ท",
+   "octave": 0,
+   "hz": 429.25,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "thai/do1.wav",
+    "thai/do1-b.wav"
+   ],
+   "note": "ด",
+   "octave": 1,
+   "hz": 473.93,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "thai/re1.wav",
+    "thai/re1-b.wav"
+   ],
+   "note": "ร",
+   "octave": 1,
+   "hz": 523.26,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "thai/mi1.wav",
+    "thai/mi1-b.wav"
+   ],
+   "note": "ม",
+   "octave": 1,
+   "hz": 577.73,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "thai/fa1.wav",
+    "thai/fa1-b.wav"
+   ],
+   "note": "ฟ",
+   "octave": 1,
+   "hz": 637.86,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "thai/sol1.wav",
+    "thai/sol1-b.wav"
+   ],
+   "note": "ซ",
+   "octave": 1,
+   "hz": 704.26,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "thai/la1.wav",
+    "thai/la1-b.wav"
+   ],
+   "note": "ล",
+   "octave": 1,
+   "hz": 777.56,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "thai/ti1.wav",
+    "thai/ti1-b.wav"
+   ],
+   "note": "ท",
+   "octave": 1,
+   "hz": 858.5,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "thai/do2.wav",
+    "thai/do2-b.wav"
+   ],
+   "note": "ด",
+   "octave": 2,
+   "hz": 947.86,
+   "from_hz": 723.0
+  }
+ ],
+ "western": [
+  {
+   "files": [
+    "western/Bb3.wav",
+    "western/Bb3-b.wav"
+   ],
+   "note": "Bb3",
+   "hz": 233.08,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "western/B3.wav",
+    "western/B3-b.wav"
+   ],
+   "note": "B3",
+   "hz": 246.94,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "western/C4.wav",
+    "western/C4-b.wav"
+   ],
+   "note": "C4",
+   "hz": 261.63,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "western/Db4.wav",
+    "western/Db4-b.wav"
+   ],
+   "note": "Db4",
+   "hz": 277.18,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "western/D4.wav",
+    "western/D4-b.wav"
+   ],
+   "note": "D4",
+   "hz": 293.66,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "western/Eb4.wav",
+    "western/Eb4-b.wav"
+   ],
+   "note": "Eb4",
+   "hz": 311.13,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "western/E4.wav",
+    "western/E4-b.wav"
+   ],
+   "note": "E4",
+   "hz": 329.63,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "western/F4.wav",
+    "western/F4-b.wav"
+   ],
+   "note": "F4",
+   "hz": 349.23,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "western/Gb4.wav",
+    "western/Gb4-b.wav"
+   ],
+   "note": "Gb4",
+   "hz": 369.99,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "western/G4.wav",
+    "western/G4-b.wav"
+   ],
+   "note": "G4",
+   "hz": 392.0,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "western/Ab4.wav",
+    "western/Ab4-b.wav"
+   ],
+   "note": "Ab4",
+   "hz": 415.3,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "western/A4.wav",
+    "western/A4-b.wav"
+   ],
+   "note": "A4",
+   "hz": 440.0,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "western/Bb4.wav",
+    "western/Bb4-b.wav"
+   ],
+   "note": "Bb4",
+   "hz": 466.16,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "western/B4.wav",
+    "western/B4-b.wav"
+   ],
+   "note": "B4",
+   "hz": 493.88,
+   "from_hz": 355.0
+  },
+  {
+   "files": [
+    "western/C5.wav",
+    "western/C5-b.wav"
+   ],
+   "note": "C5",
+   "hz": 523.25,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "western/Db5.wav",
+    "western/Db5-b.wav"
+   ],
+   "note": "Db5",
+   "hz": 554.37,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "western/D5.wav",
+    "western/D5-b.wav"
+   ],
+   "note": "D5",
+   "hz": 587.33,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "western/Eb5.wav",
+    "western/Eb5-b.wav"
+   ],
+   "note": "Eb5",
+   "hz": 622.25,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "western/E5.wav",
+    "western/E5-b.wav"
+   ],
+   "note": "E5",
+   "hz": 659.26,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "western/F5.wav",
+    "western/F5-b.wav"
+   ],
+   "note": "F5",
+   "hz": 698.46,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "western/Gb5.wav",
+    "western/Gb5-b.wav"
+   ],
+   "note": "Gb5",
+   "hz": 739.99,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "western/G5.wav",
+    "western/G5-b.wav"
+   ],
+   "note": "G5",
+   "hz": 783.99,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "western/Ab5.wav",
+    "western/Ab5-b.wav"
+   ],
+   "note": "Ab5",
+   "hz": 830.61,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "western/A5.wav",
+    "western/A5-b.wav"
+   ],
+   "note": "A5",
+   "hz": 880.0,
+   "from_hz": 723.0
+  },
+  {
+   "files": [
+    "western/Bb5.wav",
+    "western/Bb5-b.wav"
+   ],
+   "note": "Bb5",
+   "hz": 932.33,
+   "from_hz": 723.0
+  }
+ ]
+}
