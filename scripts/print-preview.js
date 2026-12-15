@@ -101,7 +101,7 @@
 .pp-head{text-align:center;font-weight:bold;font-size:calc(var(--pp-font) * 1.15);margin-bottom:.4em;flex:none}
 .pp-body{flex:1;min-height:0;display:flex;gap:7mm}
 .pp-col{flex:1 1 0;min-width:0;height:100%;overflow:hidden}
-.pp-ln .pp-col{padding-left:1.4em}
+.pp-ln .pp-col{padding-left:calc(var(--pp-font) * 1.2)}
 .pp-foot{flex:none;text-align:center;font-size:11px;padding-top:2mm}
 .pp-title{font-weight:bold;font-size:calc(var(--pp-font) * 1.05);margin:.5em 0 .15em;cursor:pointer}
 .pp-col>.pp-title:first-child{margin-top:0}
@@ -454,16 +454,19 @@
   const isOpen = () => root && !root.hidden;
 
   document.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'p' || e.key === 'P')) {
+    // e.code ดูตำแหน่งปุ่ม จึงใช้ได้แม้แป้นพิมพ์เป็นภาษาไทย (e.key จะเป็น 'ย')
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyP' || e.key === 'p' || e.key === 'P')) {
       e.preventDefault();
       isOpen() ? doPrint() : open();
       return;
     }
     if (!isOpen()) return;
     const tgt = e.target;
-    const typing = tgt && (tgt.tagName === 'INPUT' && tgt.type === 'text' || tgt.tagName === 'TEXTAREA');
+    // ช่องกรอก/แถบเลื่อน/ช่องติ๊ก ใช้ปุ่มเองตามปกติ, Enter บนปุ่มให้กดปุ่มนั้นตามปกติ
+    const typing = tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA' || tgt.tagName === 'SELECT');
     if (e.key === 'Escape') { e.preventDefault(); return close(); }
     if (typing) return;
+    if (e.key === 'Enter' && tgt && tgt.tagName === 'BUTTON') return;
     if (e.key === 'Enter' && sel >= 0) {
       e.preventDefault();
       act(e.ctrlKey || e.metaKey ? 'col' : e.shiftKey ? 'page' : 'down');
